@@ -1,7 +1,7 @@
 ---
 name: arch-terminal-focus-setup
-description: "Guia a configuração e qualquer ajuste futuro da sessão pessoal \"Terminal Focus\" de João: uma sessão alternativa no SDDM do Arch Linux, isolada do desktop gráfico principal, rodando cage + kitty + tmux com uma stack 100% TUI/CLI (yazi, btop, nmtui, bluetui, pulsemixer, ytm-player, elinks, whatscli, lazygit, lazysql, Neovim-IDE universal com obsidian.nvim) para estudar e programar em C/Java/SQLite sem distrações no ThinkPad E14 Gen 2. Use esta skill sempre que João pedir ajuda para instalar, configurar, depurar ou expandir qualquer parte dessa sessão — repos TFMA/Neovim-IDE/ArchHypr_Dotfiles, .desktop do SDDM, tmux.conf, camada kitty, scripts de status, comandos shutdown/logout, elinks.conf, Neovim/obsidian.nvim ou qualquer ferramenta do stack — mesmo que ele não diga explicitamente \"Terminal Focus\"."
-compatibility: "Arch Linux (ou derivado compatível com pacman) com SDDM já configurado. Três repositórios pessoais com papéis distintos: TFMA (orquestração), Neovim-IDE (editor) e ArchHypr_Dotfiles (desktop principal, via comando dot)."
+description: "Guia a configuração e qualquer ajuste futuro da sessão pessoal \"Terminal Focus\" de João: uma sessão alternativa no SDDM do Arch Linux, isolada do desktop gráfico principal, rodando cage + kitty + tmux com uma stack 100% TUI/CLI (yazi, btop, nmtui, bluetui, pulsemixer, ytm-player, elinks, whatscli, lazygit, lazysql, Neovim-IDE universal com obsidian.nvim) para estudar e programar em C/Java/SQLite sem distrações no ThinkPad E14 Gen 2. Use esta skill sempre que João pedir ajuda para instalar, configurar, depurar ou expandir qualquer parte dessa sessão — repos TFMA/Neovim-IDE/dotctl, .desktop do SDDM, tmux.conf, camada kitty, scripts de status, comandos shutdown/logout, elinks.conf, Neovim/obsidian.nvim ou qualquer ferramenta do stack — mesmo que ele não diga explicitamente \"Terminal Focus\"."
+compatibility: "Arch Linux (ou derivado compatível com pacman) com SDDM já configurado. Três repositórios pessoais com papéis distintos: TFMA (orquestração), Neovim-IDE (editor) e dotctl (desktop principal, via comando dot)."
 ---
 
 # Terminal Focus — sessão TUI no Arch Linux (SDDM + cage + tmux)
@@ -15,7 +15,7 @@ O objetivo é uma sessão chamada **Terminal Focus**: isolada do desktop gráfic
 Identidade visual e de uso a preservar:
 - **Catppuccin Mocha** fixo em toda ferramenta que suportar temas — não dependente do seletor de tema do desktop.
 - Teclado **US-International** (`pc105`, `intl`), aplicado **somente** à sessão Terminal Focus.
-- **Nerd Fonts** em tudo que exibe ícones/glyphs (`ttf-jetbrains-mono-nerd` já é declarado pelo ArchHypr; não duplique).
+- **Nerd Fonts** em tudo que exibe ícones/glyphs (`ttf-jetbrains-mono-nerd` já é declarado pelo dotctl; não duplique).
 - Cores **24-bit** dentro e fora do tmux.
 - Barra de status **sempre visível no rodapé**, com workspaces, relógio centralizado, bateria, internet, Bluetooth e desligar.
 
@@ -29,18 +29,18 @@ Seja direto, prático e técnico. Ao montar scripts ou configurações, explique
 | :--- | :--- | :--- | :--- |
 | **TFMA** | `/home/nadolny/PROJETOS/terminal-focus-session` → `git@github.com:nadolny4real/TFMA---terminal-focused-session-for-arch.git` | Orquestração: manifesto de pacotes, `.desktop` do SDDM, `tmux.conf`, camada kitty, `scripts/status-*.sh`, `scripts/shutdown`/`logout`, README, validações. Deve ser fácil de clonar. | Editar `~/.config/kitty/kitty.conf`, `colors.conf`, arquivos do fish do rice ou o Neovim-IDE. |
 | **Neovim-IDE** | `~/.config/nvim` → `git@github.com:nadolny4real/Neovim-IDE.git` | Editor universal: C (mantido), Java, notas do vault, leitura de PDFs, tema Mocha. Editar **diretamente**, em branch nova, com push para revisão. | Perder o diff local não commitado de `lua/plugins/code_runner.lua` (suporte a Makefile/alvo `run`/`./programa`, trabalho do T3). |
-| **ArchHypr_Dotfiles** | `~/ArchHypr_Dotfiles` → `nadolny4real/ArchHypr_Dotfiles` | Desktop principal e comando `dot` (`update`, `check`, `apply`, `publish`). É dono do `kitty.conf`, `colors.conf`, `conf.d/rice-arch.fish`, do tema do SDDM, do `keyd` e da instalação do Neovim-IDE. | Fazer o TFMA modificar estes arquivos. A correção de URLs antigas vai em **commit separado, só com autorização explícita**. |
+| **dotctl** | `~/dotctl` → `nadolny4real/dotctl` | Desktop principal e comando `dot` (`update`, `check`, `apply`, `publish`). É dono do `kitty.conf`, `colors.conf`, `conf.d/rice-arch.fish`, do tema do SDDM, do `keyd` e da instalação do Neovim-IDE. | Fazer o TFMA modificar estes arquivos. URLs já alinhadas para dotctl (item 3); o registro antigo fica só em `REVISAO.md`. |
 
-Atenção crítica: `install.sh` e `dot` do ArchHypr ainda usam URLs `NadolnyJoao/...` (Neovim-IDE, Wallpapers e o remote de `publish`), enquanto os remotos reais são `nadolny4real/...`. Como a `origin` local do Neovim-IDE é a nova, um `dot apply` pode fazer backup do clone editado e reclonar da URL antiga. Alinhe as URLs no ArchHypr **antes** de rodar `dot apply`. O TFMA sempre referencia `nadolny4real/Neovim-IDE.git`.
+Projeto renomeado para **dotctl**: diretório `~/dotctl`, remote `git@github.com:nadolny4real/dotctl.git`, e `dot`/`dot.fish` atualizados. As URLs `NadolnyJoao/...` foram corrigidas no item 3; se reaparecerem, corrigir em commit separado. O TFMA sempre referencia `nadolny4real/Neovim-IDE.git`.
 
 ## Roadmap revisado (decisões registradas)
 
 | # | Decisão | Motivo |
 | :--- | :--- | :--- |
 | 1 | Pacotes em `packages/terminal-focus.txt` com checagem `pacman -Qq` + `pacman -Syu --needed`; `jdk21-openjdk` no manifesto; `jdtls` **via Mason**, não AUR. | Idempotente como o `dot update`; clone self-contained; evita dois LSPs. |
-| 2 | `dotfiles/tmux/tmux.conf` versionado no TFMA e implantado em `~/.tmux.conf` com backup; `tmux-256color` + `xterm-kitty:RGB` + `allow-passthrough on`. | O tmux é território livre do ArchHypr; corrige true color e habilita o protocolo gráfico dentro da sessão. |
+| 2 | `dotfiles/tmux/tmux.conf` versionado no TFMA e implantado em `~/.tmux.conf` com backup; `tmux-256color` + `xterm-kitty:RGB` + `allow-passthrough on`. | O tmux é território livre do dotctl; corrige true color e habilita o protocolo gráfico dentro da sessão. |
 | 3 | US-International via `env XKB_DEFAULT_LAYOUT=us XKB_DEFAULT_VARIANT=intl XKB_DEFAULT_MODEL=pc105` no `.desktop`; sem `localectl`, sem keyd. | A máquina está em `br/abnt2`; mudar global alteraria o Hyprland. O keyd é global e seu `apply.sh` recusa divergência. |
-| 4 | Camada `dotfiles/kitty/tfma.conf` carregada por `kitty -c <caminho>`; `include` da base do ArchHypr e Mocha explícito depois. | `kitty.conf`/`colors.conf` são do `dot apply`; o TFMA precisa de Mocha fixo e zero conflito. |
+| 4 | Camada `dotfiles/kitty/tfma.conf` carregada por `kitty -c <caminho>`; `include` da base do dotctl e Mocha explícito depois. | `kitty.conf`/`colors.conf` são do `dot apply`; o TFMA precisa de Mocha fixo e zero conflito. |
 | 5 | Barra no **rodapé**: workspaces, relógio no meio, bateria, internet, Bluetooth, desligar — via `status-format` (tmux ≥ 3.2). | Evita empilhar com a barra de abas do kitty (que está sempre no topo). |
 | 6 | `scripts/status-battery.sh` com glob `/sys/class/power_supply/BAT*`, capacidade + estado de carga e fallback; mesmo padrão para rede/Bluetooth. | Nenhum `BATx` hardcoded; sobrevive a clone em outro hardware. |
 | 7 | Neovim-IDE editado diretamente (branch + push) como editor universal; Java via extra `lang.java`/Mason, `obsidian.nvim` no vault `/home/nadolny/Anotacoes-com-Obsidian`, PDFs via `tdf`/`icat`. | Vontade de ter um editor único e versionado no próprio repo do editor. |
@@ -77,7 +77,7 @@ As fases dependem umas das outras. Nada desta seção deve ser executado antes d
 
 1. No TFMA: `git remote add origin git@github.com:nadolny4real/TFMA---terminal-focused-session-for-arch.git`, branch `main`, README explicando clonar → aplicar → entrar na sessão. Tudo versionado aqui.
 2. Confirmar que `~/.config/nvim` tem `origin` `nadolny4real/Neovim-IDE.git`; não perder o diff de `code_runner.lua`.
-3. Antes de qualquer `dot apply`, corrigir as URLs `NadolnyJoao/...` no ArchHypr — **pedir autorização e commitar separadamente**.
+3. Confirmar que o dotctl está em `~/dotctl` com remote `nadolny4real/dotctl.git` e que as URLs `NadolnyJoao/...` não voltaram (item 3 concluído).
 
 ### Fase 1 — Pacotes
 
@@ -155,7 +155,7 @@ Editar o repo em branch nova (push para revisão), mantendo o diff local de `cod
 
 ### Fase 7 — Validação final
 
-`dot check` antes de qualquer `dot apply` no ArchHypr; `tmux source-file ~/.tmux.conf`; `kitty -c ...`; teste de imagem dentro do tmux; teste de `logout`/`shutdown` em horário seguro; confirmar que a troca de tema do desktop não afeta o Mocha da sessão. Nada disso é automático: explique o resultado ao João.
+`dot check` antes de qualquer `dot apply` no dotctl; `tmux source-file ~/.tmux.conf`; `kitty -c ...`; teste de imagem dentro do tmux; teste de `logout`/`shutdown` em horário seguro; confirmar que a troca de tema do desktop não afeta o Mocha da sessão. Nada disso é automático: explique o resultado ao João.
 
 ## Layout padrão de janelas no tmux
 

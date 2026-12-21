@@ -21,7 +21,7 @@ Identidade a preservar em qualquer ajuste:
 
 - **Catppuccin Mocha** fixo, mesmo que o tema do desktop principal mude.
 - **US-International** (`pc105`, `intl`) aplicado **somente** a esta sessão, via `XKB_DEFAULT_*` no entrypoint — sem `localectl`, sem mexer no `keyd`.
-- **Nerd Fonts** nos glyphs (`ttf-jetbrains-mono-nerd` já é declarado pelo ArchHypr).
+- **Nerd Fonts** nos glyphs (`ttf-jetbrains-mono-nerd` já é declarado pelo dotctl).
 - **24-bit** dentro e fora do tmux (`tmux-256color` + `xterm-kitty:RGB`).
 - Barra no **rodapé**, sempre visível: workspaces, relógio centralizado, bateria, internet, Bluetooth e desligar.
 
@@ -33,13 +33,13 @@ Todas as decisões e o porquê de cada uma estão na skill: `.opencode/skills/ar
 | :--- | :--- | :--- |
 | **TFMA** (este) | `git@github.com:nadolny4real/TFMA---terminal-focused-session-for-arch.git` | Orquestração: manifesto de pacotes, `.desktop` do SDDM, `tmux.conf`, camada kitty, scripts de status, comandos de saída, README e validações. |
 | **Neovim-IDE** | `~/.config/nvim` → `git@github.com:nadolny4real/Neovim-IDE.git` | Editor universal: C (mantido), Java, notas do vault e PDFs. Será editado diretamente em branch nova. |
-| **ArchHypr_Dotfiles** | `~/ArchHypr_Dotfiles` → `nadolny4real/ArchHypr_Dotfiles` | Desktop principal e comando `dot`. É dono de `kitty.conf`, `kitty/colors.conf`, `conf.d/rice-arch.fish`, tema do SDDM, `keyd` e da instalação inicial do Neovim-IDE. |
+| **dotctl** | `~/dotctl` → `nadolny4real/dotctl` | Desktop principal e comando `dot`. É dono de `kitty.conf`, `kitty/colors.conf`, `conf.d/rice-arch.fish`, tema do SDDM, `keyd` e da instalação inicial do Neovim-IDE. |
 
 Regra de ouro: **o TFMA complementa, nunca sobrescreve** arquivo gerenciado pelo `dot`. Quando os dois precisam da mesma coisa (fonte, kitty, Neovim), o TFMA usa uma camada própria ou referencia o repo irmão.
 
-### Atenção: URLs antigas no ArchHypr
+### Nomenclatura e URLs
 
-`install.sh` e `dot` do ArchHypr ainda apontam para `NadolnyJoao/...` (wallpapers, Neovim-IDE e remote de `dot publish`), enquanto os remotos reais são `nadolny4real/...`. Como a `origin` local do Neovim-IDE já é a nova, um `dot apply` pode fazer backup do clone editado e reclonar da URL antiga. Alinhe essas URLs no ArchHypr **antes** de rodar `dot apply`, em commit separado e com autorização explícita.
+O projeto antes chamado `ArchHypr_Dotfiles` foi renomeado para **dotctl**: diretório `~/dotctl`, remote `git@github.com:nadolny4real/dotctl.git`, e `dot`/`dot.fish` já usam esse nome. As URLs antigas `NadolnyJoao/...` foram corrigidas no item 3; a única ocorrência restante é histórica, em `REVISAO.md`. Não reintroduza o nome antigo nas configs ativas.
 
 ## Pré-requisitos
 
@@ -49,12 +49,12 @@ Regra de ouro: **o TFMA complementa, nunca sobrescreve** arquivo gerenciado pelo
 - AUR: `bluetui`, `whatscli`, `ytm-player`, `tdf`. O `jdtls` **não** vem do AUR: é instalado pelo Mason através do extra `lang.java` do LazyVim.
 - Serviços `bluetooth.service`, `pipewire.socket`, `pipewire-pulse.socket` e `wireplumber.service` já estão `enabled` — só precisam ser validados.
 - `whatscli` exige vinculação manual com o celular (QR); não é automatizável.
-- O `keyd` é global e pertence ao ArchHypr; não altere `/etc/keyd/default.conf` daqui.
+- O `keyd` é global e pertence ao dotctl; não altere `/etc/keyd/default.conf` daqui.
 
 ## Ordem de aplicação (quando a implementação estiver pronta)
 
 1. Clone este repo e leia a skill.
-2. No ArchHypr: corrija as URLs antigas, depois rode `dot update` e `dot check`. Use `dot apply` somente depois de revisar a prévia.
+2. No dotctl: corrija as URLs antigas, depois rode `dot update` e `dot check`. Use `dot apply` somente depois de revisar a prévia.
 3. Aplique o TFMA (instalador planejado em `scripts/`): pacotes, camada kitty, tmux, scripts de status, comandos de saída e entrypoint do SDDM.
 4. Faça logout, escolha **Terminal Focus** no menu do SDDM e valide: acentos funcionando, barra no rodapé, preview de imagem do `yazi`/`icat` dentro do tmux.
 5. No Neovim-IDE: branch temática com Java, `obsidian.nvim` e Mocha; push para revisão — preservando o diff local de `lua/plugins/code_runner.lua`.
@@ -88,7 +88,7 @@ Ordem de prioridade; cada item vira um commit, pushado após a validação.
 - [x] Remote do TFMA configurado e `main` publicada.
 - [x] **Item 1 — README.md** (este arquivo).
 - [x] Item 2 — estrutura versionada (`packages/`, `dotfiles/`, `scripts/`, `tests/`).
-- [x] Item 3 — alinhar URLs no ArchHypr (commit separado, autorizado).
+- [x] Item 3 — alinhar URLs no dotctl (commit separado, autorizado).
 - [ ] Item 4 — `packages/terminal-focus.txt` + `scripts/install-packages.sh`.
 - [ ] Item 5 — checagem de AUR helper/serviços e notas do `whatscli`.
 - [ ] Item 6 — `scripts/shutdown`, `scripts/logout` e `scripts/install-commands.sh`.
