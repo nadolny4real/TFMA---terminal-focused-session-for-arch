@@ -77,6 +77,7 @@ required_files=(
     scripts/install-packages.sh
     scripts/check-prerequisites.sh
     scripts/install-commands.sh
+    scripts/setup.sh
     scripts/logout
     scripts/shutdown
     scripts/status-battery.sh
