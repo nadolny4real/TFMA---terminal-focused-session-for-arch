@@ -155,7 +155,7 @@ aur_manifest="$repo/packages/terminal-focus-aur.txt"
 
 if [[ -r "$official_manifest" ]]; then
     validate_manifest "$official_manifest" "oficial" \
-        cage kitty tmux yazi btop networkmanager pulsemixer fish elinks lazygit jdk21-openjdk
+        cage kitty tmux yazi btop networkmanager pulsemixer fish brightnessctl wireplumber playerctl elinks lazygit jdk21-openjdk
     mapfile -t official_entries < <(parse_manifest "$official_manifest")
     bad_official=()
     for pkg in lazysql jdtls; do
@@ -205,6 +205,9 @@ command_specs=(
     "nmtui|networkmanager"
     "pulsemixer|pulsemixer"
     "fish|fish"
+    "brightnessctl|brightnessctl"
+    "wpctl|wireplumber"
+    "playerctl|playerctl"
     "elinks|elinks"
     "lazygit|lazygit"
     "javac|jdk21-openjdk"
@@ -259,13 +262,23 @@ if [[ -r "$kitty_conf" ]]; then
             'map ctrl+shift+w send_key alt+w' \
             'map ctrl+shift+tab send_key alt+left' \
             'map ctrl+shift+left send_key alt+left' \
-            'map ctrl+shift+right send_key alt+right'; do
+            'map ctrl+shift+right send_key alt+right' \
+            'map super+tab send_key alt+right' \
+            'map super+shift+tab send_key alt+left' \
+            'map super+1 send_key alt+1' \
+            'map super+9 send_key alt+9' \
+            'map XF86MonBrightnessUp launch --type=background /usr/bin/brightnessctl' \
+            'map XF86MonBrightnessDown launch --type=background /usr/bin/brightnessctl' \
+            'map XF86AudioRaiseVolume launch --type=background /usr/bin/wpctl' \
+            'map XF86AudioLowerVolume launch --type=background /usr/bin/wpctl' \
+            'map XF86AudioMute launch --type=background /usr/bin/wpctl' \
+            'map XF86AudioMicMute launch --type=background /usr/bin/wpctl'; do
             if ! grep -Fq -- "$needle" "$kitty_conf"; then
                 falhar "kitty tfma.conf: falta diretiva esperada: $needle"
                 kitty_static_problem=1
             fi
         done
-        (( kitty_static_problem == 0 )) && ok "kitty tfma.conf: sem padding/decoração, sem barra de abas do kitty e atalhos Ctrl+Shift mapeados"
+        (( kitty_static_problem == 0 )) && ok "kitty tfma.conf: sem padding/decoração, sem barra de abas do kitty e atalhos Ctrl+Shift/Super/Fn mapeados"
     else
         pend "kitty: binário ausente; camada não validada"
     fi
@@ -296,6 +309,8 @@ if [[ -r "$tmux_conf" ]]; then
         'bind -n M-w if-shell -F' \
         'bind -n M-Left previous-window' \
         'bind -n M-Right next-window' \
+        'bind -n M-1 select-window -t :=1' \
+        'bind -n M-9 select-window -t :=9' \
         'status-format[0]'; do
         if ! grep -Fq -- "$needle" "$tmpdir/tmux.conf"; then
             falhar "tmux.conf: falta diretiva esperada: $needle"

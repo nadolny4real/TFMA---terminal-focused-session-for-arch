@@ -15,6 +15,9 @@ btop
 networkmanager
 pulsemixer
 fish
+brightnessctl
+wireplumber
+playerctl
 elinks
 lazygit
 jdk21-openjdk
