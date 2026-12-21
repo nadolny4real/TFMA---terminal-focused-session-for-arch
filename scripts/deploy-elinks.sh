@@ -54,11 +54,27 @@ required=(
     'set document.colors.text = "#cdd6f4"'
     'set document.colors.background = "#1e1e2e"'
     'set document.colors.link = "#89b4fa"'
+    'set terminal._template_.transparency = 1'
+    'set ui.colors.color.desktop.text = "#cdd6f4"'
+    'set ui.colors.color.desktop.background = "#1e1e2e"'
+    'set ui.colors.color.title.title-bar.background = "#181825"'
+    'set ui.colors.color.title.title-text.text = "#89b4fa"'
+    'set ui.colors.color.status.status-bar.background = "#181825"'
+    'set ui.colors.color.mainmenu.normal.background = "#181825"'
+    'set ui.colors.color.menu.normal.background = "#181825"'
+    'set ui.colors.color.dialog.generic.background = "#1e1e2e"'
+    'set ui.colors.color.tabs.normal.background = "#181825"'
 )
 for needle in "${required[@]}"; do
     grep -Fqx -- "$needle" "$source_config" || die "opção esperada ausente na config: $needle"
 done
-log "estrutura estática: ok"
+# A UI do ELinks não pode voltar ao padrão white/blue: ele pinta as margens,
+# o título e os menus com ui.colors.color.*, não com document.colors.*.
+if grep -En '^set .*= "(white|blue)"' "$source_config" >/dev/null; then
+    grep -En '^set .*= "(white|blue)"' "$source_config" >&2
+    die "cor white/blue do padrão do ELinks ainda presente na config."
+fi
+log "estrutura estática e tema de UI: ok"
 
 if command -v elinks >/dev/null 2>&1; then
     tmpdir=$(mktemp -d /tmp/opencode/tfma-elinks.XXXXXX)
