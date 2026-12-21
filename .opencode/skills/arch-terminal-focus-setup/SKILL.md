@@ -121,12 +121,12 @@ Valide fazendo logout, escolhendo "Terminal Focus" no SDDM, digitando acentos no
 
 ### Fase 3 — tmux e saída
 
-`dotfiles/tmux/tmux.conf` versionado, implantado em `~/.tmux.conf` com backup. Pontos obrigatórios:
+`dotfiles/tmux/tmux.conf` versionado, implantado em `~/.tmux.conf` por `scripts/deploy-tmux.sh` com backup. O deploy troca o token `__TFMA_SCRIPTS__` pelo caminho absoluto dos scripts (porque `#(...)` não expande `$HOME`) e valida com um servidor isolado `tmux -L tfma-check`, sem tocar na sessão do usuário. Pontos obrigatórios:
 
 - `set -g default-terminal "tmux-256color"` e `terminal-features` com `xterm-kitty:RGB` (equivalente legado: `terminal-overrides ...,Tc`) — sem isso, true color morre dentro do tmux.
 - `set -g allow-passthrough on` — necessário para `yazi`, `icat` e `tdf` desenharem imagens através do tmux.
 - `status on`, `status-interval 5`, `status-position bottom`, estilo Catppuccin Mocha, barra sempre visível.
-- `status-format` com workspaces, relógio `%H:%M` centralizado e os módulos bateria/internet/Bluetooth/desligar vindos de `scripts/status-*.sh`. Se a versão do tmux for < 3.2, redistribua os módulos entre `status-left`/`status-right` e avise que o relógio centralizado ficou indisponível.
+- `status-format[0]` com workspaces via `#{W:...}` à esquerda, relógio `%H:%M` centralizado via `#[align=centre]` e os módulos bateria/internet/Bluetooth/desligar à direita. `status-left`/`status-right` ficam definidos como fallback: em tmux < 3.2 a opção de array é ignorada e o relógio centralizado fica indisponível — avise. `Ctrl-b Q` chama `shutdown --yes` e `Ctrl-b L` chama `logout`, ambos protegidos por `confirm-before`.
 - `status-battery.sh` usa glob `BAT*`, faz média quando há várias baterias, escolhe o glyph por faixa, mostra bolt ao carregar e `N/A` sem bateria. `TFMA_BATTERY_ROOT` aponta para uma raiz falsa nos testes. `status-network.sh` (`nmcli`) e `status-bluetooth.sh` (`bluetoothctl`) usam `timeout` para jamais bloquear o tmux; `TFMA_NMCLI`, `TFMA_BLUETOOTHCTL` e `TFMA_STATUS_TIMEOUT` permitem testar offline. Todos são read-only e imprimem uma linha curta, porque o tmux os chama a cada `status-interval`.
 - `unbind d` / `bind d new-window`: `Ctrl-b d` encerraria o kitty e o cage, devolvendo ao SDDM sem querer.
 - `set -g update-environment` deve preservar as variáveis do kitty usadas na detecção do protocolo gráfico; validar na prática.

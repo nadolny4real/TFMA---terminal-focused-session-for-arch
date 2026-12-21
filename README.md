@@ -101,7 +101,7 @@ Ordem de prioridade; cada item vira um commit, pushado após a validação.
 - [x] Item 6 — `scripts/shutdown`, `scripts/logout` e `scripts/install-commands.sh`.
 - [x] Item 7 — `scripts/status-battery.sh` (testado em BAT0 real e em 5 cenários falsos).
 - [x] Item 8 — `scripts/status-network.sh` e `scripts/status-bluetooth.sh` (testados com dados reais e stubs com timeout).
-- [ ] Item 9 — `dotfiles/tmux/tmux.conf` + deploy com backup.
+- [x] Item 9 — `dotfiles/tmux/tmux.conf` + `deploy-tmux.sh` (validação com tmux pendente: pacote ainda não instalado).
 - [ ] Item 10 — `dotfiles/kitty/tfma.conf` + deploy.
 - [ ] Item 11 — `dotfiles/sddm/terminal-focus.desktop` + deploy.
 - [ ] Item 12 — branch no Neovim-IDE (editor universal), com push.

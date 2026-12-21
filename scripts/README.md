@@ -10,6 +10,7 @@ Scripts versionados do TFMA. Cada um tem um dono e um papel claro:
 - `status-battery.sh` (item 7) — média de `/sys/class/power_supply/BAT*`, glyph por faixa, bolt ao carregar, `N/A` sem bateria; `TFMA_BATTERY_ROOT` permite testar cenários
 - `status-network.sh` (item 8) — `nmcli` via `timeout`, SSID do Wi-Fi ou `eth`/`off`
 - `status-bluetooth.sh` (item 8) — `bluetoothctl` via `timeout`, `on [N]` / `off`
-- `deploy-*.sh` (itens 9–11) — implantam as camadas com backup do destino
+- `deploy-tmux.sh` (item 9) — troca `__TFMA_SCRIPTS__` pelo caminho absoluto, valida com servidor tmux isolado (`-L tfma-check`) e instala com backup
+- `deploy-*.sh` (itens 10–11) — implantam as camadas restantes com backup do destino
 
 Scripts de status devem ser **read-only**, não bloquear e imprimir uma linha curta com glyphs da Nerd Font já instalada. Nenhum script altera arquivos do dotctl.

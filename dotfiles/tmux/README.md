@@ -1,7 +1,7 @@
 # tmux
 
-Destino (item 9): `~/.tmux.conf`, implantado com backup. O tmux é território livre do dotctl — nenhum arquivo dele é gerenciado pelo `dot`.
+Destino (item 9): `~/.tmux.conf`, implantado por `scripts/deploy-tmux.sh` com backup. O tmux é território livre do dotctl — nenhum arquivo dele é gerenciado pelo `dot`.
 
-Configurações obrigatórias: `default-terminal tmux-256color`, feature `RGB` para `xterm-kitty`, `allow-passthrough on` (para yazi/icat/tdf), barra no rodapé via `status-format` e `Ctrl-b d` religado a `new-window`.
+Configurações presentes: `default-terminal tmux-256color`, `terminal-features xterm-kitty:RGB` (mais `terminal-overrides` legado), `allow-passthrough on` (para yazi/icat/tdf), `update-environment` com as variáveis do kitty e `Ctrl-b d` religado a `new-window`.
 
-Os módulos da barra vêm de `scripts/status-*.sh`; o tmux só consome as strings curtas que eles imprimem.
+Barra no rodapé: `status-format[0]` (tmux ≥ 3.2) coloca sessão/workspaces à esquerda, `%H:%M` no centro e os módulos à direita; `status-left`/`status-right` servem de fallback em versões antigas, onde o relógio centralizado fica indisponível. Os módulos vêm de `scripts/status-*.sh` e o token `__TFMA_SCRIPTS__` é trocado pelo caminho absoluto no deploy. `Ctrl-b Q` desliga e `Ctrl-b L` encerra a sessão, ambos com confirmação do tmux.
