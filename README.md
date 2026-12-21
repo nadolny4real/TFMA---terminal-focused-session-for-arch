@@ -88,7 +88,7 @@ Ordem de prioridade; cada item vira um commit, pushado após a validação.
 - [x] Remote do TFMA configurado e `main` publicada.
 - [x] **Item 1 — README.md** (este arquivo).
 - [x] Item 2 — estrutura versionada (`packages/`, `dotfiles/`, `scripts/`, `tests/`).
-- [ ] Item 3 — alinhar URLs no ArchHypr (commit separado, depende de autorização).
+- [x] Item 3 — alinhar URLs no ArchHypr (commit separado, autorizado).
 - [ ] Item 4 — `packages/terminal-focus.txt` + `scripts/install-packages.sh`.
 - [ ] Item 5 — checagem de AUR helper/serviços e notas do `whatscli`.
 - [ ] Item 6 — `scripts/shutdown`, `scripts/logout` e `scripts/install-commands.sh`.
