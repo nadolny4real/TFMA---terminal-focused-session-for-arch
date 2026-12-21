@@ -86,6 +86,7 @@ check_systemd user wireplumber.service
 
 printf '\n'
 log "whatscli exige vinculação manual: rode whatscli e escaneie o QR com o celular."
+log "Se o QR falhar com err-client-outdated, rode scripts/update-whatscli.sh (requer go)."
 
 if (( do_install )); then
     printf '\n'

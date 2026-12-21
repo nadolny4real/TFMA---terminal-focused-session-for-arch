@@ -1,0 +1,441 @@
+From 30a6fa8e19142f8e0423371d2fc54e591d661b7a Mon Sep 17 00:00:00 2001
+From: Harvey O'Rourke <Harvey@RedMachines.net>
+Date: Thu, 17 Dec 2026 14:36:20 +0000
+Subject: [PATCH 2/6] Improve QR login display
+
+- Show connection status and an outlined QR area in the messages pane
+- Resize the QR code with the pane and warn when it cannot fit
+- Reduce QR error correction to make codes smaller
+- Add rendering tests and clearer pairing errors
+---
+ README.md                   |   2 +
+ main.go                     |  33 +++++++-
+ messages/messages.go        |   5 +-
+ messages/session_manager.go |  22 +++--
+ qrcode/view.go              |  92 +++++++++++++++++++++
+ qrcode/view_test.go         | 157 ++++++++++++++++++++++++++++++++++++
+ 6 files changed, 301 insertions(+), 10 deletions(-)
+ create mode 100644 qrcode/view.go
+ create mode 100644 qrcode/view_test.go
+
+diff --git a/README.md b/README.md
+index 8a46c69..af33f0e 100644
+--- a/README.md
++++ b/README.md
+@@ -64,6 +64,8 @@ Most information, all commands and key bindings are availabe through the in-app
+ 
+ When starting up, whatscli will immediately try to connect to the WhatsApp server to log in. Keep your phone ready to scan the appearing QR code in WhatsApp on your Phone. If you don't manage to scan the code quick enough just restart the application. If you can not see the whole QR code, reduce the font size of your terminal or increase the window size.
+ 
++The QR code appears in the outlined messages pane and resizes automatically. If it does not fit, enlarge the window or reduce the terminal font size.
++
+ After scanning the QR code the chats should be populated. After you have done this once, whatscli will be able to log into WhatsApp automatically on start. To log out of WhapsApp completely type `/logout`.
+ 
+ ### Messaging / Commands
+diff --git a/main.go b/main.go
+index 102ed8a..e54a097 100644
+--- a/main.go
++++ b/main.go
+@@ -12,6 +12,7 @@ import (
+ 	"github.com/gdamore/tcell/v2"
+ 	"github.com/normen/whatscli/config"
+ 	"github.com/normen/whatscli/messages"
++	"github.com/normen/whatscli/qrcode"
+ 	"github.com/rivo/tview"
+ 	"github.com/skratchdot/open-golang/open"
+ 	"github.com/zyedidia/clipboard"
+@@ -31,6 +32,7 @@ var infoBar *tview.TextView
+ 
+ var chatRoot *tview.TreeNode
+ var app *tview.Application
++var messagePages *tview.Pages
+ 
+ var sessionManager *messages.SessionManager
+ 
+@@ -116,7 +118,8 @@ func main() {
+ 	gridLayout.AddItem(topBar, 0, 0, 1, 4, 0, 0, false)
+ 	gridLayout.AddItem(infoBar, 2, 0, 1, 1, 0, 0, false)
+ 	gridLayout.AddItem(MakeTree(), 1, 0, 1, 1, 0, 0, false)
+-	gridLayout.AddItem(textView, 1, 1, 1, 3, 0, 0, false)
++	messagePages = tview.NewPages().AddPage("messages", textView, true, true)
++	gridLayout.AddItem(messagePages, 1, 1, 1, 3, 0, 0, false)
+ 	gridLayout.AddItem(textInput, 2, 1, 1, 3, 0, 0, false)
+ 
+ 	app.SetRoot(gridLayout, true)
+@@ -631,7 +634,7 @@ func getMessagesString(msgs []messages.Message) string {
+ }
+ 
+ // create a formatted string with regions based on message ID from a text message
+-//TODO: optimize, use Sprintf etc
++// TODO: optimize, use Sprintf etc
+ func getTextMessageString(msg *messages.Message) string {
+ 	colorMe := config.Config.Colors.ChatMe
+ 	colorContact := config.Config.Colors.ChatContact
+@@ -743,6 +746,32 @@ func (u UiHandler) SetStatus(status messages.SessionStatus) {
+ 	})
+ }
+ 
++func (u UiHandler) ShowQRWaiting() {
++	app.QueueUpdateDraw(func() {
++		messagePages.AddAndSwitchToPage("qr", qrcode.NewWaitingView(), true)
++	})
++}
++
++func (u UiHandler) ShowQRCode(code string) error {
++	view, err := qrcode.NewView(code)
++	if err != nil {
++		return err
++	}
++	app.QueueUpdateDraw(func() {
++		messagePages.AddAndSwitchToPage("qr", view, true)
++	})
++	return nil
++}
++
++func (u UiHandler) HideQRCode() {
++	app.QueueUpdateDraw(func() {
++		if messagePages.HasPage("qr") {
++			messagePages.SwitchToPage("messages")
++			messagePages.RemovePage("qr")
++		}
++	})
++}
++
+ func (u UiHandler) GetWriter() io.Writer {
+ 	return textView
+ }
+diff --git a/messages/messages.go b/messages/messages.go
+index cb30b14..d1b06c4 100644
+--- a/messages/messages.go
++++ b/messages/messages.go
+@@ -1,4 +1,4 @@
+-//this package manages the messages
++// this package manages the messages
+ package messages
+ 
+ import (
+@@ -17,6 +17,9 @@ type UiMessageHandler interface {
+ 	PrintFile(string)
+ 	SetStatus(SessionStatus)
+ 	OpenFile(string)
++	ShowQRWaiting()
++	ShowQRCode(string) error
++	HideQRCode()
+ 	GetWriter() io.Writer
+ }
+ 
+diff --git a/messages/session_manager.go b/messages/session_manager.go
+index 69d6959..caf3b48 100644
+--- a/messages/session_manager.go
++++ b/messages/session_manager.go
+@@ -16,8 +16,6 @@ import (
+ 	"github.com/gdamore/tcell/v2"
+ 	"github.com/gen2brain/beeep"
+ 	"github.com/normen/whatscli/config"
+-	"github.com/normen/whatscli/qrcode"
+-	"github.com/rivo/tview"
+ 	"go.mau.fi/whatsmeow"
+ 	waProto "go.mau.fi/whatsmeow/binary/proto"
+ 	"go.mau.fi/whatsmeow/store/sqlstore"
+@@ -196,7 +194,8 @@ func (sm *SessionManager) loginWithConnection(client *whatsmeow.Client) error {
+ }
+ 
+ func (sm *SessionManager) loginWithQRCode(client *whatsmeow.Client) error {
+-	sm.uiHandler.PrintText("Please scan the QR code with your phone")
++	sm.uiHandler.ShowQRWaiting()
++	defer sm.uiHandler.HideQRCode()
+ 	qrChan, err := client.GetQRChannel(context.Background())
+ 	if err != nil {
+ 		return fmt.Errorf("failed to initialize QR channel: %v", err)
+@@ -204,18 +203,27 @@ func (sm *SessionManager) loginWithQRCode(client *whatsmeow.Client) error {
+ 	if err = client.Connect(); err != nil {
+ 		return fmt.Errorf("error connecting to WhatsApp: %v", err)
+ 	}
+-
+ 	for evt := range qrChan {
+ 		switch evt.Event {
+ 		case "code":
+-			terminal := qrcode.New()
+-			terminal.SetOutput(tview.ANSIWriter(sm.uiHandler.GetWriter()))
+-			terminal.Get(evt.Code).Print()
++			if err := sm.uiHandler.ShowQRCode(evt.Code); err != nil {
++				client.Disconnect()
++				return fmt.Errorf("failed to display QR code: %w", err)
++			}
+ 		case "success":
+ 			sm.uiHandler.PrintText("Successfully logged in!")
+ 			sm.StatusChannel <- StatusMsg{true, nil}
+ 			go sm.loadRecentChats()
+ 			return nil
++		case "timeout":
++			return errors.New("QR code expired; use /connect to try again")
++		case "err-client-outdated":
++			return errors.New("WhatsApp rejected this client as outdated; update WhatsCLI")
++		case "error":
++			if evt.Error != nil {
++				return fmt.Errorf("WhatsApp pairing failed: %w", evt.Error)
++			}
++			return errors.New("WhatsApp pairing failed")
+ 		default:
+ 			sm.uiHandler.PrintText("QR event: " + evt.Event)
+ 		}
+diff --git a/qrcode/view.go b/qrcode/view.go
+new file mode 100644
+index 0000000..48b7e42
+--- /dev/null
++++ b/qrcode/view.go
+@@ -0,0 +1,92 @@
++package qrcode
++
++import (
++	"github.com/gdamore/tcell/v2"
++	"github.com/rivo/tview"
++	qr "github.com/skip2/go-qrcode"
++)
++
++type View struct {
++	*tview.Box
++	bitmap [][]bool
++}
++
++func NewView(content string) (*View, error) {
++	code, err := qr.New(content, qr.Low)
++	if err != nil {
++		return nil, err
++	}
++	return &View{Box: tview.NewBox(), bitmap: code.Bitmap()}, nil
++}
++
++func NewWaitingView() *View {
++	return &View{Box: tview.NewBox()}
++}
++
++func (v *View) Draw(screen tcell.Screen) {
++	v.Box.DrawForSubclass(screen, v)
++	x, y, width, height := v.GetInnerRect()
++	if width == 0 || height == 0 {
++		return
++	}
++
++	status := "Link WhatsApp: connecting and waiting for QR code..."
++	if v.bitmap != nil {
++		status = "Link WhatsApp: scan using Linked devices on your phone"
++	}
++	tview.Print(screen, status, x, y, width, tview.AlignLeft, tcell.ColorWhite)
++	if width < 3 || height < 4 {
++		return
++	}
++
++	border := tcell.StyleDefault.Foreground(tcell.ColorAqua).Background(v.GetBackgroundColor())
++	for col := 0; col < width; col++ {
++		screen.SetContent(x+col, y+1, '─', nil, border)
++		screen.SetContent(x+col, y+height-1, '─', nil, border)
++	}
++	for row := 2; row < height-1; row++ {
++		screen.SetContent(x, y+row, '│', nil, border)
++		screen.SetContent(x+width-1, y+row, '│', nil, border)
++	}
++	screen.SetContent(x, y+1, '┌', nil, border)
++	screen.SetContent(x+width-1, y+1, '┐', nil, border)
++	screen.SetContent(x, y+height-1, '└', nil, border)
++	screen.SetContent(x+width-1, y+height-1, '┘', nil, border)
++
++	areaX, areaY, areaWidth, areaHeight := x+1, y+2, width-2, height-3
++	if v.bitmap == nil {
++		tview.Print(screen, "QR code will appear here", areaX, areaY+areaHeight/2, areaWidth, tview.AlignCenter, tcell.ColorWhite)
++		return
++	}
++
++	size := len(v.bitmap)
++	scale := min(areaWidth/size, areaHeight*2/size)
++	if scale < 1 {
++		tview.Print(screen, "QR code does not fit", areaX, areaY, areaWidth, tview.AlignLeft, tcell.ColorWhite)
++		if areaHeight > 1 {
++			tview.Print(screen, "Enlarge window or reduce font size", areaX, areaY+1, areaWidth, tview.AlignLeft, tcell.ColorWhite)
++		}
++		return
++	}
++
++	qrWidth := size * scale
++	qrHeight := (size*scale + 1) / 2
++	startX := areaX + (areaWidth-qrWidth)/2
++	startY := areaY + (areaHeight-qrHeight)/2
++	for row := 0; row < qrHeight; row++ {
++		for col := 0; col < qrWidth; col++ {
++			top := v.bitmap[row*2/scale][col/scale]
++			bottomRow := row*2 + 1
++			bottom := bottomRow < size*scale && v.bitmap[bottomRow/scale][col/scale]
++			foreground, background := tcell.ColorWhite, tcell.ColorWhite
++			if top {
++				foreground = tcell.ColorBlack
++			}
++			if bottom {
++				background = tcell.ColorBlack
++			}
++			style := tcell.StyleDefault.Foreground(foreground).Background(background)
++			screen.SetContent(startX+col, startY+row, '▀', nil, style)
++		}
++	}
++}
+diff --git a/qrcode/view_test.go b/qrcode/view_test.go
+new file mode 100644
+index 0000000..0f685b4
+--- /dev/null
++++ b/qrcode/view_test.go
+@@ -0,0 +1,157 @@
++package qrcode
++
++import (
++	"strings"
++	"testing"
++
++	"github.com/gdamore/tcell/v2"
++	qr "github.com/skip2/go-qrcode"
++)
++
++func TestViewScalesAndPreservesQRModules(t *testing.T) {
++	view, err := NewView("test QR code")
++	if err != nil {
++		t.Fatal(err)
++	}
++	screen := tcell.NewSimulationScreen("")
++	if err := screen.Init(); err != nil {
++		t.Fatal(err)
++	}
++	defer screen.Fini()
++
++	size := len(view.bitmap)
++	for _, scale := range []int{1, 2, 3} {
++		width := size*scale + 6
++		qrHeight := (size*scale + 1) / 2
++		height := qrHeight + 5
++		screen.SetSize(width, height)
++		view.SetRect(0, 0, width, height)
++		view.Draw(screen)
++
++		startX := 1 + (width-2-size*scale)/2
++		startY := 2 + (height-3-qrHeight)/2
++		for row := 0; row < qrHeight; row++ {
++			for col := 0; col < size*scale; col++ {
++				char, _, style, _ := screen.GetContent(startX+col, startY+row)
++				fg, bg, _ := style.Decompose()
++				top := view.bitmap[row*2/scale][col/scale]
++				bottom := row*2+1 < size*scale && view.bitmap[(row*2+1)/scale][col/scale]
++				if char != '▀' || (fg == tcell.ColorBlack) != top || (bg == tcell.ColorBlack) != bottom {
++					t.Fatalf("scale %d: incorrect module at (%d,%d)", scale, col, row)
++				}
++			}
++		}
++	}
++}
++
++func TestViewShowsWarningWhenTooSmallAndRedraws(t *testing.T) {
++	view, err := NewView("test QR code")
++	if err != nil {
++		t.Fatal(err)
++	}
++	screen := tcell.NewSimulationScreen("")
++	if err := screen.Init(); err != nil {
++		t.Fatal(err)
++	}
++	defer screen.Fini()
++
++	size := len(view.bitmap)
++	screen.SetSize(size+1, size)
++	view.SetRect(0, 0, size+1, size)
++	view.Draw(screen)
++	var warning strings.Builder
++	for x := 1; x < size; x++ {
++		char, _, _, _ := screen.GetContent(x, 2)
++		warning.WriteRune(char)
++	}
++	if !strings.Contains(warning.String(), "QR code does not fit") {
++		t.Fatalf("expected resize warning, got %q", warning.String())
++	}
++
++	screen.SetSize(size+2, (size+1)/2+3)
++	view.SetRect(0, 0, size+2, (size+1)/2+3)
++	view.Draw(screen)
++	char, _, _, _ := screen.GetContent(1, 2)
++	if char != '▀' {
++		t.Fatalf("expected QR after resize, got %q", char)
++	}
++}
++
++func TestWaitingViewDisplaysOutlinedPlaceholder(t *testing.T) {
++	screen := tcell.NewSimulationScreen("")
++	if err := screen.Init(); err != nil {
++		t.Fatal(err)
++	}
++	defer screen.Fini()
++	screen.SetSize(50, 12)
++	view := NewWaitingView()
++	view.SetRect(0, 0, 50, 12)
++	view.Draw(screen)
++
++	for _, corner := range []struct {
++		x, y int
++		want rune
++	}{{0, 1, '┌'}, {49, 1, '┐'}, {0, 11, '└'}, {49, 11, '┘'}} {
++		char, _, _, _ := screen.GetContent(corner.x, corner.y)
++		if char != corner.want {
++			t.Fatalf("corner at (%d,%d) = %q, want %q", corner.x, corner.y, char, corner.want)
++		}
++	}
++	var line strings.Builder
++	for x := 1; x < 49; x++ {
++		char, _, _, _ := screen.GetContent(x, 6)
++		line.WriteRune(char)
++	}
++	if !strings.Contains(line.String(), "QR code will appear here") {
++		t.Fatalf("expected placeholder, got %q", line.String())
++	}
++}
++
++func TestViewStaysInsideMessagesPane(t *testing.T) {
++	view, err := NewView("test QR code")
++	if err != nil {
++		t.Fatal(err)
++	}
++	screen := tcell.NewSimulationScreen("")
++	if err := screen.Init(); err != nil {
++		t.Fatal(err)
++	}
++	defer screen.Fini()
++	screen.SetSize(80, 30)
++	screen.Fill('x', tcell.StyleDefault)
++	view.SetRect(20, 3, 45, 22)
++	view.Draw(screen)
++
++	for y := 0; y < 30; y++ {
++		for x := 0; x < 80; x++ {
++			if x >= 20 && x < 65 && y >= 3 && y < 25 {
++				continue
++			}
++			char, _, _, _ := screen.GetContent(x, y)
++			if char != 'x' {
++				t.Fatalf("view drew outside pane at (%d,%d)", x, y)
++			}
++		}
++	}
++}
++
++func TestLowCorrectionReducesQRSize(t *testing.T) {
++	content := strings.Repeat("x", 250)
++	view, err := NewView(content)
++	if err != nil {
++		t.Fatal(err)
++	}
++	medium, err := qr.New(content, qr.Medium)
++	if err != nil {
++		t.Fatal(err)
++	}
++	if len(view.bitmap) >= len(medium.Bitmap()) {
++		t.Fatalf("expected lower correction to reduce QR size, got %d vs %d", len(view.bitmap), len(medium.Bitmap()))
++	}
++}
++
++func TestNewViewRejectsOversizedContent(t *testing.T) {
++	if _, err := NewView(strings.Repeat("x", 10000)); err == nil {
++		t.Fatal("expected an error for content too large for a QR code")
++	}
++}

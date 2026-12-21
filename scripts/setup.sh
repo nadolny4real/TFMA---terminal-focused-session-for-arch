@@ -143,7 +143,7 @@ log "[8/8] Validação final"
 log "Concluído"
 cat <<'EOF'
 Pendências manuais:
-  - whatscli: rode uma vez na sessão e escaneie o QR com o celular.
+  - whatscli: se o QR falhar com err-client-outdated, rode scripts/update-whatscli.sh (requer go) e abra de novo; depois escaneie o QR com o celular.
   - Neovim-IDE: rode :Lazy, :Mason e :checkhealth; abra um .java e uma nota do vault.
   - Faça logout, entre em "Terminal Focus" no SDDM e teste acentos, barra e icat/yazi.
   - Se faltou algum pacote AUR (sem helper): yay -S --needed bluetui whatscli ytm-player tdf lazysql.
