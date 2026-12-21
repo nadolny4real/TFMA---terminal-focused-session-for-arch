@@ -45,8 +45,9 @@ O projeto antes chamado `ArchHypr_Dotfiles` foi renomeado para **dotctl**: diret
 
 - Arch Linux funcional, SDDM ativo, usuário comum com `sudo` e rede.
 - `git`, `pacman` e, para os pacotes AUR, um helper (`yay`/`paru`). **Não há helper instalado nesta máquina** — o instalador do TFMA deve detectar e avisar, não instalar escondido.
-- Pacotes oficiais previstos no manifesto: `cage`, `kitty`, `tmux`, `yazi`, `btop`, `networkmanager`, `pulsemixer`, `elinks`, `lazygit`, `lazysql`, `jdk21-openjdk`.
-- AUR: `bluetui`, `whatscli`, `ytm-player`, `tdf`. O `jdtls` **não** vem do AUR: é instalado pelo Mason através do extra `lang.java` do LazyVim.
+- Pacotes oficiais do manifesto `packages/terminal-focus.txt`: `cage`, `kitty`, `tmux`, `yazi`, `btop`, `networkmanager`, `pulsemixer`, `elinks`, `lazygit`, `jdk21-openjdk`.
+- AUR: `bluetui`, `whatscli`, `ytm-player`, `tdf` **e `lazysql`** (que não está nos repos oficiais — `pacman -Si lazysql` falha). O `jdtls` **não** vem do AUR: é instalado pelo Mason através do extra `lang.java` do LazyVim.
+- `scripts/install-packages.sh --check` mostra o que falta sem instalar; a execução normal pede confirmação antes do `-Syu`.
 - Serviços `bluetooth.service`, `pipewire.socket`, `pipewire-pulse.socket` e `wireplumber.service` já estão `enabled` — só precisam ser validados.
 - `whatscli` exige vinculação manual com o celular (QR); não é automatizável.
 - O `keyd` é global e pertence ao dotctl; não altere `/etc/keyd/default.conf` daqui.
@@ -89,7 +90,7 @@ Ordem de prioridade; cada item vira um commit, pushado após a validação.
 - [x] **Item 1 — README.md** (este arquivo).
 - [x] Item 2 — estrutura versionada (`packages/`, `dotfiles/`, `scripts/`, `tests/`).
 - [x] Item 3 — alinhar URLs no dotctl (commit separado, autorizado).
-- [ ] Item 4 — `packages/terminal-focus.txt` + `scripts/install-packages.sh`.
+- [x] Item 4 — `packages/terminal-focus.txt` + `scripts/install-packages.sh` (`lazysql` reclassificado como AUR).
 - [ ] Item 5 — checagem de AUR helper/serviços e notas do `whatscli`.
 - [ ] Item 6 — `scripts/shutdown`, `scripts/logout` e `scripts/install-commands.sh`.
 - [ ] Item 7 — `scripts/status-battery.sh`.

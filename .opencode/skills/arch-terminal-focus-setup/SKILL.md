@@ -93,13 +93,14 @@ networkmanager
 pulsemixer
 elinks
 lazygit
-lazysql
 jdk21-openjdk
 ```
 
-Compare `pacman -Qq` com o manifesto e instale **só o que falta** com `sudo pacman -Syu --needed -- <pacotes>` — é o mesmo mecanismo do `dot update` e evita surpresas em reexecuções. `jdtls` não entra aqui: o extra `lang.java` do LazyVim instala pelo Mason.
+`lazysql` **não** entra no manifesto oficial: `pacman -Si lazysql` falha, o pacote só existe no AUR (`0.7.0-1`), e incluí-lo faria o `pacman -Syu --needed` quebrar. Vai para o bucket AUR abaixo.
 
-AUR: não há helper instalado nesta máquina. **Não instale às escondidas**: o installer do TFMA deve detectar `yay`/`paru`, avisar e oferecer opção. Restam `bluetui`, `whatscli`, `ytm-player`, `tdf`. `bluetooth.service`, `pipewire.socket`, `pipewire-pulse.socket` e `wireplumber.service` já estão `enabled` — só validar. `whatscli` exige vinculação manual pelo celular; documentar.
+Compare `pacman -Qq` com o manifesto e instale **só o que falta** com `sudo pacman -Syu --needed -- <pacotes>` — é o mesmo mecanismo do `dot update` e evita surpresas em reexecuções. `scripts/install-packages.sh` pede confirmação por padrão (o `-Syu` atualiza o sistema), oferece `--check` para prévia e `--yes` para pular. `jdtls` não entra aqui: o extra `lang.java` do LazyVim instala pelo Mason.
+
+AUR: não há helper instalado nesta máquina. **Não instale às escondidas**: o installer do TFMA deve detectar `yay`/`paru`, avisar e oferecer opção. Restam `bluetui`, `whatscli`, `ytm-player`, `tdf` e `lazysql`. `bluetooth.service`, `pipewire.socket`, `pipewire-pulse.socket` e `wireplumber.service` já estão `enabled` — só validar. `whatscli` exige vinculação manual pelo celular; documentar.
 
 ### Fase 2 — Entrada no SDDM
 

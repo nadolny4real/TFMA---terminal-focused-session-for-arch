@@ -1,0 +1,19 @@
+# Terminal Focus — pacotes dos repos oficiais do Arch.
+# Instalados por scripts/install-packages.sh:
+#   pacman -Qq  ->  sudo pacman -Syu --needed -- <faltantes>
+#
+# Regras:
+# - um pacote por linha; "#" inicia comentário
+# - jdtls NÃO entra: vem do Mason, via extra lang.java do LazyVim
+# - AUR (bluetui, whatscli, ytm-player, tdf e lazysql) são pré-requisitos
+#   checados (item 5), nunca instalados escondido por aqui
+cage
+kitty
+tmux
+yazi
+btop
+networkmanager
+pulsemixer
+elinks
+lazygit
+jdk21-openjdk
