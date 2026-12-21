@@ -1,0 +1,105 @@
+# TFMA — Terminal Focus para Arch Linux
+
+Sessão alternativa de **terminal puro** para o SDDM do ThinkPad E14 Gen 2: `cage` → `kitty` → `tmux`, com uma stack 100% TUI/CLI para estudar, programar em C/Java/SQLite e ler notas/PDFs sem distrações.
+
+> **Estado atual:** Fase 0 em andamento. O único arquivo versionado até agora é a skill revisada (`.opencode/skills/arch-terminal-focus-setup/SKILL.md`). Os diretórios `packages/`, `dotfiles/`, `scripts/` e `tests/` e os comandos abaixo estão **planejados**, não instalados. O checklist no fim mostra o que já foi feito.
+
+Repositório:
+
+```bash
+git clone git@github.com:nadolny4real/TFMA---terminal-focused-session-for-arch.git
+cd TFMA---terminal-focused-session-for-arch
+```
+
+Branch principal: `main`.
+
+## O que esta sessão é
+
+Cada ferramenta substitui uma distração específica: `ytm-player` no lugar do YouTube, `whatscli` no lugar do app/web do WhatsApp, `elinks` no lugar de um navegador completo. Nenhuma janela gráfica é aberta fora do kiosk.
+
+Identidade a preservar em qualquer ajuste:
+
+- **Catppuccin Mocha** fixo, mesmo que o tema do desktop principal mude.
+- **US-International** (`pc105`, `intl`) aplicado **somente** a esta sessão, via `XKB_DEFAULT_*` no entrypoint — sem `localectl`, sem mexer no `keyd`.
+- **Nerd Fonts** nos glyphs (`ttf-jetbrains-mono-nerd` já é declarado pelo ArchHypr).
+- **24-bit** dentro e fora do tmux (`tmux-256color` + `xterm-kitty:RGB`).
+- Barra no **rodapé**, sempre visível: workspaces, relógio centralizado, bateria, internet, Bluetooth e desligar.
+
+Todas as decisões e o porquê de cada uma estão na skill: `.opencode/skills/arch-terminal-focus-setup/SKILL.md`. Use-a antes de alterar qualquer config.
+
+## Três repos, fronteiras distintas
+
+| Repo | Caminho / remoto | Responsabilidade |
+| :--- | :--- | :--- |
+| **TFMA** (este) | `git@github.com:nadolny4real/TFMA---terminal-focused-session-for-arch.git` | Orquestração: manifesto de pacotes, `.desktop` do SDDM, `tmux.conf`, camada kitty, scripts de status, comandos de saída, README e validações. |
+| **Neovim-IDE** | `~/.config/nvim` → `git@github.com:nadolny4real/Neovim-IDE.git` | Editor universal: C (mantido), Java, notas do vault e PDFs. Será editado diretamente em branch nova. |
+| **ArchHypr_Dotfiles** | `~/ArchHypr_Dotfiles` → `nadolny4real/ArchHypr_Dotfiles` | Desktop principal e comando `dot`. É dono de `kitty.conf`, `kitty/colors.conf`, `conf.d/rice-arch.fish`, tema do SDDM, `keyd` e da instalação inicial do Neovim-IDE. |
+
+Regra de ouro: **o TFMA complementa, nunca sobrescreve** arquivo gerenciado pelo `dot`. Quando os dois precisam da mesma coisa (fonte, kitty, Neovim), o TFMA usa uma camada própria ou referencia o repo irmão.
+
+### Atenção: URLs antigas no ArchHypr
+
+`install.sh` e `dot` do ArchHypr ainda apontam para `NadolnyJoao/...` (wallpapers, Neovim-IDE e remote de `dot publish`), enquanto os remotos reais são `nadolny4real/...`. Como a `origin` local do Neovim-IDE já é a nova, um `dot apply` pode fazer backup do clone editado e reclonar da URL antiga. Alinhe essas URLs no ArchHypr **antes** de rodar `dot apply`, em commit separado e com autorização explícita.
+
+## Pré-requisitos
+
+- Arch Linux funcional, SDDM ativo, usuário comum com `sudo` e rede.
+- `git`, `pacman` e, para os pacotes AUR, um helper (`yay`/`paru`). **Não há helper instalado nesta máquina** — o instalador do TFMA deve detectar e avisar, não instalar escondido.
+- Pacotes oficiais previstos no manifesto: `cage`, `kitty`, `tmux`, `yazi`, `btop`, `networkmanager`, `pulsemixer`, `elinks`, `lazygit`, `lazysql`, `jdk21-openjdk`.
+- AUR: `bluetui`, `whatscli`, `ytm-player`, `tdf`. O `jdtls` **não** vem do AUR: é instalado pelo Mason através do extra `lang.java` do LazyVim.
+- Serviços `bluetooth.service`, `pipewire.socket`, `pipewire-pulse.socket` e `wireplumber.service` já estão `enabled` — só precisam ser validados.
+- `whatscli` exige vinculação manual com o celular (QR); não é automatizável.
+- O `keyd` é global e pertence ao ArchHypr; não altere `/etc/keyd/default.conf` daqui.
+
+## Ordem de aplicação (quando a implementação estiver pronta)
+
+1. Clone este repo e leia a skill.
+2. No ArchHypr: corrija as URLs antigas, depois rode `dot update` e `dot check`. Use `dot apply` somente depois de revisar a prévia.
+3. Aplique o TFMA (instalador planejado em `scripts/`): pacotes, camada kitty, tmux, scripts de status, comandos de saída e entrypoint do SDDM.
+4. Faça logout, escolha **Terminal Focus** no menu do SDDM e valide: acentos funcionando, barra no rodapé, preview de imagem do `yazi`/`icat` dentro do tmux.
+5. No Neovim-IDE: branch temática com Java, `obsidian.nvim` e Mocha; push para revisão — preservando o diff local de `lua/plugins/code_runner.lua`.
+
+## Sair ou desligar
+
+O retorno ao SDDM acontece por encerramento da cadeia `tmux → kitty → cage`. Por isso, `Ctrl-b d` (detach) será **desabilitado** e religado a `new-window`: um `d` por hábito fecharia a sessão sem querer.
+
+| Comando / ação | Efeito |
+| :--- | :--- |
+| `exit` na última janela | Encerra a sessão e volta ao SDDM |
+| `logout` | `loginctl terminate-session "$XDG_SESSION_ID"` — volta ao SDDM a partir de qualquer terminal |
+| `shutdown` | Confirmação, `loginctl poweroff` com fallback para `sudo systemctl poweroff`; argumentos são repassados a `/usr/bin/shutdown` |
+
+Os scripts serão instalados em `/usr/local/bin` porque `~/.local/bin` **não está no PATH** nesta máquina. Em bash *login*, o builtin `logout` tem prioridade sobre o script — documentado como ressalva.
+
+## Rollback
+
+Se a sessão nova falhar no login:
+
+1. No SDDM, escolha **Hyprland** (ou outra sessão conhecida).
+2. Para remover a opção: `sudo rm /usr/share/wayland-sessions/terminal-focus.desktop`.
+3. Diagnóstico: `journalctl -b -u sddm --no-pager`.
+4. Conflito de tema: `sddm-greeter-qt6 --test-mode --theme /usr/share/sddm/themes/rice-arch-astronaut/`; a config do rice fica em `/etc/sddm.conf.d/90-rice-arch.conf`.
+
+## Roadmap de implementação
+
+Ordem de prioridade; cada item vira um commit, pushado após a validação.
+
+- [x] Skill revisada e publicada (`4f285b8`).
+- [x] Remote do TFMA configurado e `main` publicada.
+- [x] **Item 1 — README.md** (este arquivo).
+- [ ] Item 2 — estrutura versionada (`packages/`, `dotfiles/`, `scripts/`, `tests/`).
+- [ ] Item 3 — alinhar URLs no ArchHypr (commit separado, depende de autorização).
+- [ ] Item 4 — `packages/terminal-focus.txt` + `scripts/install-packages.sh`.
+- [ ] Item 5 — checagem de AUR helper/serviços e notas do `whatscli`.
+- [ ] Item 6 — `scripts/shutdown`, `scripts/logout` e `scripts/install-commands.sh`.
+- [ ] Item 7 — `scripts/status-battery.sh`.
+- [ ] Item 8 — `scripts/status-network.sh` e `scripts/status-bluetooth.sh`.
+- [ ] Item 9 — `dotfiles/tmux/tmux.conf` + deploy com backup.
+- [ ] Item 10 — `dotfiles/kitty/tfma.conf` + deploy.
+- [ ] Item 11 — `dotfiles/sddm/terminal-focus.desktop` + deploy.
+- [ ] Item 12 — branch no Neovim-IDE (editor universal), com push.
+- [ ] Item 13 — `dotfiles/elinks/elinks.conf` e notas da stack TUI.
+- [ ] Item 14 — `tests/check.sh` e validação final.
+- [ ] Item 15 — commits incrementais com mensagens `tipo(escopo): descrição`.
+
+A ordem protege duas coisas: nenhum arquivo é escrito antes de seu dono estar definido, e o entrypoint do SDDM (item 11) só aparece quando tmux e kitty já estão prontos.
