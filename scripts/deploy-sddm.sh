@@ -50,8 +50,8 @@ printf '%s\n' "$rendered" > "$tmp"
 if grep -q '__TFMA_KITTY_CONFIG__' "$tmp"; then
     die "falha ao resolver o caminho da camada kitty."
 fi
-if ! grep -q 'XKB_DEFAULT_LAYOUT=us XKB_DEFAULT_VARIANT=intl XKB_DEFAULT_MODEL=pc105' "$tmp"; then
-    die "o .desktop perdeu o env de US-International."
+if ! grep -q 'XKB_DEFAULT_LAYOUT=br XKB_DEFAULT_VARIANT=abnt2 XKB_DEFAULT_MODEL=pc105' "$tmp"; then
+    die "o .desktop perdeu o env de teclado ABNT2."
 fi
 
 if command -v desktop-file-validate >/dev/null 2>&1; then

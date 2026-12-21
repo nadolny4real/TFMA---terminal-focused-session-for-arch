@@ -236,12 +236,12 @@ done
 kitty_conf="$repo/dotfiles/kitty/tfma.conf"
 if [[ -r "$kitty_conf" ]]; then
     if command -v kitty >/dev/null 2>&1; then
-        kitty_code='import os; from kitty.config import load_config; o=load_config(os.environ["TFMA_KITTY_CONF"]); print(o.background.as_sharp, o.foreground.as_sharp, o.font_family, o.shell)'
+        kitty_code='import os; from kitty.config import load_config; o=load_config(os.environ["TFMA_KITTY_CONF"]); print(o.background.as_sharp, o.foreground.as_sharp, o.font_family, o.shell, o.window_padding_width.top, o.window_padding_width.left)'
         if result=$(TFMA_KITTY_CONF="$kitty_conf" kitty +runpy "$kitty_code" 2>&1); then
-            if [[ "$result" == "#1e1e2e #cdd6f4 "* ]]; then
-                ok "kitty -c: Mocha efetivo ($result)"
+            if [[ "$result" == "#1e1e2e #cdd6f4 "*" 0 0" ]]; then
+                ok "kitty -c: Mocha efetivo e sem padding ($result)"
             else
-                falhar "kitty -c não resultou em Mocha: $result"
+                falhar "kitty -c não resultou em Mocha/sem padding: $result"
             fi
         else
             falhar "kitty rejeitou dotfiles/kitty/tfma.conf: $result"
@@ -317,8 +317,8 @@ if [[ -r "$sddm_conf" ]]; then
         falhar "sddm .desktop: token __TFMA_KITTY_CONFIG__ não resolvido"
         sddm_problem=1
     fi
-    if ! grep -Fq 'XKB_DEFAULT_LAYOUT=us XKB_DEFAULT_VARIANT=intl XKB_DEFAULT_MODEL=pc105' "$tmpdir/terminal-focus.desktop"; then
-        falhar "sddm .desktop: env de teclado US-International ausente"
+    if ! grep -Fq 'XKB_DEFAULT_LAYOUT=br XKB_DEFAULT_VARIANT=abnt2 XKB_DEFAULT_MODEL=pc105' "$tmpdir/terminal-focus.desktop"; then
+        falhar "sddm .desktop: env de teclado ABNT2 ausente"
         sddm_problem=1
     fi
     if ! grep -Fq "kitty -c $resolved tmux new-session -A -s foco" "$tmpdir/terminal-focus.desktop"; then

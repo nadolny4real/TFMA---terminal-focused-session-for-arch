@@ -1,7 +1,7 @@
 [Desktop Entry]
 Name=Terminal Focus
 Comment=Sessao TUI isolada com cage, kitty e tmux, sem desktop grafico
-Exec=env XKB_DEFAULT_LAYOUT=us XKB_DEFAULT_VARIANT=intl XKB_DEFAULT_MODEL=pc105 cage -- kitty -c __TFMA_KITTY_CONFIG__ tmux new-session -A -s foco
+Exec=env XKB_DEFAULT_LAYOUT=br XKB_DEFAULT_VARIANT=abnt2 XKB_DEFAULT_MODEL=pc105 cage -- kitty -c __TFMA_KITTY_CONFIG__ tmux new-session -A -s foco
 Type=Application
 DesktopNames=cage
 Keywords=terminal;tmux;kitty;focus;

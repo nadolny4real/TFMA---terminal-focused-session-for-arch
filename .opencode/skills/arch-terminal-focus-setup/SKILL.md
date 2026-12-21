@@ -14,7 +14,7 @@ O objetivo é uma sessão chamada **Terminal Focus**: isolada do desktop gráfic
 
 Identidade visual e de uso a preservar:
 - **Catppuccin Mocha** fixo na camada kitty/sessão — não dependente do seletor de tema do desktop. Exceção deliberada: o Neovim-IDE segue o tema do dotctl (`current-theme`); `TFMA_NVIM_THEME` força Mocha quando preciso.
-- Teclado **US-International** (`pc105`, `intl`), aplicado **somente** à sessão Terminal Focus.
+- Teclado **ABNT2** (`br`, `abnt2`, `pc105`), aplicado **somente** à sessão Terminal Focus.
 - **Nerd Fonts** em tudo que exibe ícones/glyphs (`ttf-jetbrains-mono-nerd` já é declarado pelo dotctl; não duplique).
 - Cores **24-bit** dentro e fora do tmux.
 - Barra de status **sempre visível no rodapé**, com workspaces, relógio centralizado, bateria, internet, Bluetooth e desligar.
@@ -39,7 +39,7 @@ Projeto renomeado para **dotctl**: diretório `~/dotctl`, remote `git@github.com
 | :--- | :--- | :--- |
 | 1 | Pacotes em `packages/terminal-focus.txt` com checagem `pacman -Qq` + `pacman -Syu --needed`; `jdk21-openjdk` no manifesto; `jdtls` **via Mason**, não AUR. | Idempotente como o `dot update`; clone self-contained; evita dois LSPs. |
 | 2 | `dotfiles/tmux/tmux.conf` versionado no TFMA e implantado em `~/.tmux.conf` com backup; `tmux-256color` + `xterm-kitty:RGB` + `allow-passthrough on`. | O tmux é território livre do dotctl; corrige true color e habilita o protocolo gráfico dentro da sessão. |
-| 3 | US-International via `env XKB_DEFAULT_LAYOUT=us XKB_DEFAULT_VARIANT=intl XKB_DEFAULT_MODEL=pc105` no `.desktop`; sem `localectl`, sem keyd. | A máquina está em `br/abnt2`; mudar global alteraria o Hyprland. O keyd é global e seu `apply.sh` recusa divergência. |
+| 3 | ABNT2 via `env XKB_DEFAULT_LAYOUT=br XKB_DEFAULT_VARIANT=abnt2 XKB_DEFAULT_MODEL=pc105` no `.desktop`; sem `localectl`, sem keyd. | A máquina está em `br/abnt2`; mudar global alteraria o Hyprland. O keyd é global e seu `apply.sh` recusa divergência. |
 | 4 | Camada `dotfiles/kitty/tfma.conf` carregada por `kitty -c <caminho>`; `include` da base do dotctl e Mocha explícito depois. | `kitty.conf`/`colors.conf` são do `dot apply`; o TFMA precisa de Mocha fixo e zero conflito. |
 | 5 | Barra no **rodapé**: workspaces, relógio no meio, bateria, internet, Bluetooth, desligar — via `status-format` (tmux ≥ 3.2). | Evita empilhar com a barra de abas do kitty (que está sempre no topo). |
 | 6 | `scripts/status-battery.sh` com glob `/sys/class/power_supply/BAT*`, capacidade + estado de carga e fallback; mesmo padrão para rede/Bluetooth. | Nenhum `BATx` hardcoded; sobrevive a clone em outro hardware. |
@@ -110,12 +110,12 @@ AUR: não há helper instalado nesta máquina. **Não instale às escondidas**: 
 [Desktop Entry]
 Name=Terminal Focus
 Comment=Sessão focada em terminal sem interface gráfica completa
-Exec=env XKB_DEFAULT_LAYOUT=us XKB_DEFAULT_VARIANT=intl XKB_DEFAULT_MODEL=pc105 cage -- kitty -c <caminhoabsoluto>/tfma.conf tmux new-session -A -s foco
+Exec=env XKB_DEFAULT_LAYOUT=br XKB_DEFAULT_VARIANT=abnt2 XKB_DEFAULT_MODEL=pc105 cage -- kitty -c <caminhoabsoluto>/tfma.conf tmux new-session -A -s foco
 Type=Application
 DesktopNames=cage
 ```
 
-O caminho absoluto da camada kitty é resolvido por `scripts/deploy-sddm.sh` (token `__TFMA_KITTY_CONFIG__`), porque `.desktop` não expande `$HOME`; com espaços no caminho, o script aplica aspas no `Exec`. O deploy valida com `desktop-file-validate`, aceitando **apenas** o falso positivo de `DesktopNames` — o mesmo erro aparece nos `.desktop` oficiais de `sway`/`hyprland` — e avisa se `cage` ou `tmux` estiverem ausentes. O `env XKB_DEFAULT_*` dá US-International só a esta sessão, sem `localectl` e sem tocar no `keyd`.
+O caminho absoluto da camada kitty é resolvido por `scripts/deploy-sddm.sh` (token `__TFMA_KITTY_CONFIG__`), porque `.desktop` não expande `$HOME`; com espaços no caminho, o script aplica aspas no `Exec`. O deploy valida com `desktop-file-validate`, aceitando **apenas** o falso positivo de `DesktopNames` — o mesmo erro aparece nos `.desktop` oficiais de `sway`/`hyprland` — e avisa se `cage` ou `tmux` estiverem ausentes. O `env XKB_DEFAULT_*` dá ABNT2 só a esta sessão, sem `localectl` e sem tocar no `keyd`.
 
 Valide fazendo logout, escolhendo "Terminal Focus" no SDDM, digitando acentos no kitty e conferindo a sessão `foco`. Se falhar: entre no Hyprland pelo menu do SDDM; para remover a opção, `sudo rm /usr/share/wayland-sessions/terminal-focus.desktop`; diagnóstico com `journalctl -b -u sddm`.
 
@@ -135,9 +135,9 @@ Saída explícita: `scripts/shutdown` e `scripts/logout` versionados e instalado
 
 ### Fase 4 — kitty
 
-`dotfiles/kitty/tfma.conf` versionado, carregado por `kitty -c`. Começa com `include ~/.config/kitty/kitty.conf` para herdar `JetBrainsMono Nerd Font`, `shell /usr/bin/fish` e `confirm_os_window_close 0`; depois sobrescreve com a paleta Mocha explícita (base `1e1e2e`, texto `cdd6f4`, etc.). Nunca escrever em `kitty.conf`/`colors.conf`: o `dot apply` e o `theme.sh` são os donos. `scripts/deploy-kitty.sh` não copia nada — valida a camada e imprime o comando de lançamento.
+`dotfiles/kitty/tfma.conf` versionado, carregado por `kitty -c`. Começa com `include ~/.config/kitty/kitty.conf` para herdar `JetBrainsMono Nerd Font`, `shell /usr/bin/fish` e `confirm_os_window_close 0`; depois sobrescreve `window_padding_width 0` (a sessão kiosk não usa o padding 12/14 px do desktop, para a barra do tmux encostar no rodapé e ocupar a largura toda) e a paleta Mocha explícita (base `1e1e2e`, texto `cdd6f4`, etc.). Nunca escrever em `kitty.conf`/`colors.conf`: o `dot apply` e o `theme.sh` são os donos. `scripts/deploy-kitty.sh` não copia nada — valida a camada e imprime o comando de lançamento. O `kitten __watch_conf__` do kitty recarrega a camada automaticamente ao salvar `tfma.conf`.
 
-Validação automática já usada: `kitty +runpy 'from kitty.config import load_config; o=load_config(".../tfma.conf"); print(o.background.as_sharp, ...)'` confirmou Mocha, fonte e shell efetivos. O teste visual (`kitty +kitten icat <imagem>` e preview do yazi) precisa de uma sessão real: sem `/dev/tty` o icat falha com "Failed to open controlling terminal", o que **não** indica problema de config.
+Validação automática já usada: `kitty +runpy 'from kitty.config import load_config; o=load_config(".../tfma.conf"); print(o.background.as_sharp, ...)'` confirmou Mocha, fonte, shell e `window_padding_width` zerado. O teste visual (`kitty +kitten icat <imagem>` e preview do yazi) precisa de uma sessão real: sem `/dev/tty` o icat falha com "Failed to open controlling terminal", o que **não** indica problema de config.
 
 ### Fase 5 — Neovim-IDE como editor universal
 

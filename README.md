@@ -20,10 +20,10 @@ Cada ferramenta substitui uma distração específica: `ytm-player` no lugar do 
 Identidade a preservar em qualquer ajuste:
 
 - **Catppuccin Mocha** fixo na camada kitty/tmux, mesmo que o tema do desktop mude; o Neovim-IDE segue o `current-theme` do dotctl (exceção deliberada, com `TFMA_NVIM_THEME` para forçar Mocha).
-- **US-International** (`pc105`, `intl`) aplicado **somente** a esta sessão, via `XKB_DEFAULT_*` no entrypoint — sem `localectl`, sem mexer no `keyd`.
+- **ABNT2** (`br`, `abnt2`, `pc105`) aplicado **somente** a esta sessão, via `XKB_DEFAULT_*` no entrypoint — sem `localectl`, sem mexer no `keyd`.
 - **Nerd Fonts** nos glyphs (`ttf-jetbrains-mono-nerd` já é declarado pelo dotctl).
 - **24-bit** dentro e fora do tmux (`tmux-256color` + `xterm-kitty:RGB`).
-- Barra no **rodapé**, sempre visível: workspaces, relógio centralizado, bateria, internet, Bluetooth e desligar.
+- Barra no **rodapé**, sempre visível e encostada na borda: workspaces, relógio centralizado, bateria, internet, Bluetooth e desligar. A camada kitty zera o padding (`window_padding_width 0`) para não sobrar faixa preta abaixo da barra.
 
 Todas as decisões e o porquê de cada uma estão na skill: `.opencode/skills/arch-terminal-focus-setup/SKILL.md`. Use-a antes de alterar qualquer config.
 
@@ -87,6 +87,24 @@ Tudo roda dentro do painel tmux (layout sugerido na skill). Os atalhos abaixo s�
 | `lazygit` | Git visual. `?` mostra todos os atalhos; `q` sai. |
 | `lazysql` | Banco/SQL (SQLite, Postgres, MySQL). `n` cria conexão, `c`/`Enter` conecta, `Ctrl-E` abre o editor SQL, `Ctrl-S` executa alterações pendentes, `Backspace` volta às conexões, `?` ajuda, `q` sai. Para SQLite aponte a conexão para o `.db`. |
 | `tdf` | PDF no terminal via protocolo gráfico do Kitty. Para imagens avulsas: `kitty +kitten icat imagem.png`. |
+
+## Atalhos do tmux
+
+O prefixo é `Ctrl-b` (pressione e solte, depois a tecla):
+
+| Ação | Tecla |
+| :--- | :--- |
+| Nova aba (window) | `Ctrl-b c` ou `Ctrl-b d` |
+| Próxima/anterior | `Ctrl-b n` / `Ctrl-b p` |
+| Ir para a aba N | `Ctrl-b 1` … `Ctrl-b 9` |
+| Dividir painel (vertical) | `Ctrl-b %` |
+| Dividir painel (horizontal) | `Ctrl-b "` |
+| Navegar entre painéis | `Ctrl-b` + setas (ou `Ctrl-b o`) |
+| Recarregar config | `Ctrl-b r` |
+| Sair da sessão | `Ctrl-b L` (confirma) |
+| Desligar | `Ctrl-b Q` (confirma) |
+
+`Ctrl-b d` era o detach padrão; aqui ele foi religado a `new-window` porque detach encerraria `kitty`/`cage` e voltaria ao SDDM. Para fechar uma aba, use `exit` no shell dela.
 
 ## Sair ou desligar
 
