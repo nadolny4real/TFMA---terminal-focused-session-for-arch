@@ -155,7 +155,7 @@ aur_manifest="$repo/packages/terminal-focus-aur.txt"
 
 if [[ -r "$official_manifest" ]]; then
     validate_manifest "$official_manifest" "oficial" \
-        cage kitty tmux yazi btop networkmanager pulsemixer elinks lazygit jdk21-openjdk
+        cage kitty tmux yazi btop networkmanager pulsemixer fish elinks lazygit jdk21-openjdk
     mapfile -t official_entries < <(parse_manifest "$official_manifest")
     bad_official=()
     for pkg in lazysql jdtls; do
@@ -204,6 +204,7 @@ command_specs=(
     "nmcli|networkmanager"
     "nmtui|networkmanager"
     "pulsemixer|pulsemixer"
+    "fish|fish"
     "elinks|elinks"
     "lazygit|lazygit"
     "javac|jdk21-openjdk"
@@ -288,6 +289,7 @@ if [[ -r "$tmux_conf" ]]; then
         'set -g allow-passthrough on' \
         'set -g status on' \
         'set -g status-position top' \
+        'set -g default-shell "/usr/bin/fish"' \
         'unbind d' \
         'bind d new-window' \
         'bind -n M-t new-window' \
@@ -309,10 +311,11 @@ if [[ -r "$tmux_conf" ]]; then
             term=$(tmux -L "$tmux_socket" show-options -gv default-terminal 2>/dev/null || true)
             passthrough=$(tmux -L "$tmux_socket" show-options -gv allow-passthrough 2>/dev/null || true)
             status_pos=$(tmux -L "$tmux_socket" show-options -gv status-position 2>/dev/null || true)
-            if [[ "$term" == "tmux-256color" && "$passthrough" == "on" && "$status_pos" == "top" ]]; then
-                ok "tmux: config aceita (default-terminal=$term, allow-passthrough=$passthrough, status-position=$status_pos)"
+            shell=$(tmux -L "$tmux_socket" show-options -gv default-shell 2>/dev/null || true)
+            if [[ "$term" == "tmux-256color" && "$passthrough" == "on" && "$status_pos" == "top" && "$shell" == "/usr/bin/fish" ]]; then
+                ok "tmux: config aceita (default-terminal=$term, allow-passthrough=$passthrough, status-position=$status_pos, default-shell=$shell)"
             else
-                falhar "tmux: opções efetivas inesperadas (default-terminal=$term, allow-passthrough=$passthrough, status-position=$status_pos)"
+                falhar "tmux: opções efetivas inesperadas (default-terminal=$term, allow-passthrough=$passthrough, status-position=$status_pos, default-shell=$shell)"
             fi
             tmux -L "$tmux_socket" kill-server >/dev/null 2>&1 || true
         else
