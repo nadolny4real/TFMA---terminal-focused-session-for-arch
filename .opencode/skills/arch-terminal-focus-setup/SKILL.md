@@ -157,6 +157,8 @@ Implementado na branch `feat/universal-editor` do Neovim-IDE (push em `28053bd`)
 
 ### Fase 7 — Validação final
 
+`scripts/setup.sh` é o script universal do TFMA (opcional aos passos manuais): orquestra pacotes oficiais, AUR via helper (se houver), `install-commands.sh`, `deploy-tmux.sh`, `deploy-kitty.sh`, `deploy-elinks.sh`, `deploy-sddm.sh` e `tests/check.sh`, com `--check` (prévia read-only), `--yes` (sem confirmações) e `--skip-aur`. É idempotente para pacotes (só faltantes) e faz backup com timestamp dos destinos existentes; nunca altera dotctl nem Neovim-IDE. Falta de helper AUR não bloqueia o restante: avisa no fim para instalar os pacotes AUR depois.
+
 `tests/check.sh` (item 14) automatiza a checagem leve e read-only: arquivos/manifests/scripts, comandos no PATH (ausentes = `[PENDENTE]`), `kitty +runpy load_config`, `tmux.conf` renderizado num servidor isolado (`-L tfma-check-$$`), `.desktop` resolvido + `desktop-file-validate`, parser do `elinks` em diretório isolado e `dot check` no dotctl. `--strict` transforma pendências/avisos em falha. Falha externa no `dot check` vira `[AVISO]` no check.sh (não `[FALHA]` do TFMA); o `dot` do dotctl foi corrigido em `e56a055` para limpar temporários no `EXIT` em vez de `trap RETURN` global.
 
 Validação manual depois de instalar os pacotes: `dot check` antes de qualquer `dot apply`; `tmux source-file ~/.tmux.conf`; `kitty -c ...`; teste de imagem dentro do tmux; teste de `logout`/`shutdown` em horário seguro; confirmar que a troca de tema do desktop não afeta o Mocha da camada kitty e que o Neovim segue o `current-theme` do dotctl. Nada disso substitui o login real no SDDM — explique o resultado ao João.

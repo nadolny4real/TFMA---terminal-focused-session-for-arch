@@ -2,7 +2,7 @@
 
 Sessão alternativa de **terminal puro** para o SDDM do ThinkPad E14 Gen 2: `cage` → `kitty` → `tmux`, com uma stack 100% TUI/CLI para estudar, programar em C/Java/SQLite e ler notas/PDFs sem distrações.
 
-> **Estado atual:** roadmap 1–15 concluído em código/documentação e publicado em `main` — skill revisada, manifesto/instalador de pacotes, checagem de AUR/serviços, `logout`/`shutdown`, módulos da barra, `tmux.conf`, camada kitty, entrypoint SDDM, branch universal do Neovim-IDE, `elinks.conf` + `deploy-elinks.sh` e `tests/check.sh`. Testes que dependem dos pacotes ainda ausentes (`cage`, `tmux`, `yazi`, `elinks`, AUR) ou de sessão real no SDDM continuam manuais; o checklist no fim mostra o que já foi feito.
+> **Estado atual:** roadmap 1–15 concluído em código/documentação e publicado em `main` — skill revisada, manifesto/instalador de pacotes, checagem de AUR/serviços, `logout`/`shutdown`, módulos da barra, `tmux.conf`, camada kitty, entrypoint SDDM, branch universal do Neovim-IDE, `elinks.conf` + `deploy-elinks.sh`, `tests/check.sh` e o script universal `scripts/setup.sh`. Testes que dependem dos pacotes ainda ausentes (`cage`, `tmux`, `yazi`, `elinks`, AUR) ou de sessão real no SDDM continuam manuais; o checklist no fim mostra o que já foi feito.
 
 Repositório:
 
@@ -58,7 +58,15 @@ Vinculação do `whatscli`: rode `whatscli` uma vez dentro da sessão `foco`, es
 
 1. Clone este repo e leia a skill.
 2. No dotctl: corrija as URLs antigas, depois rode `dot update` e `dot check`. Use `dot apply` somente depois de revisar a prévia.
-3. Aplique o TFMA com os scripts versionados: `install-packages.sh`, `deploy-kitty.sh`, `deploy-tmux.sh`, `deploy-elinks.sh`, `install-commands.sh` e `deploy-sddm.sh`. Os scripts de `deploy-*` fazem backup do destino e validam o que puderem sem sessão gráfica.
+3. Aplique o TFMA com o script universal (orquestra todos os passos abaixo, pede confirmações e faz backup):
+
+   ```bash
+   scripts/setup.sh --check   # prévia read-only: pacotes, AUR, serviços e validação
+   scripts/setup.sh           # instala pacotes e implanta configs
+   scripts/setup.sh --yes     # igual, sem perguntas de confirmação
+   ```
+
+   Ele executa `install-packages.sh`, `check-prerequisites.sh`, `install-commands.sh`, `deploy-tmux.sh`, `deploy-kitty.sh`, `deploy-elinks.sh`, `deploy-sddm.sh` e `tests/check.sh`. Se precisar rodar uma etapa isolada, os scripts versionados continuam disponíveis individualmente. Os scripts de `deploy-*` fazem backup do destino e validam o que puderem sem sessão gráfica.
 4. Faça logout, escolha **Terminal Focus** no menu do SDDM e valide: acentos funcionando, barra no rodapé, preview de imagem do `yazi`/`icat` dentro do tmux.
 5. No Neovim-IDE: branch `feat/universal-editor` com Java, `obsidian.nvim` e tema seguindo o `current-theme` do dotctl; push aberto para revisão — preservando o diff local de `lua/plugins/code_runner.lua`.
 
