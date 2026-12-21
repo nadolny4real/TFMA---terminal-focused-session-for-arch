@@ -18,6 +18,7 @@ fish
 brightnessctl
 wireplumber
 playerctl
+wl-clipboard
 elinks
 lazygit
 jdk21-openjdk

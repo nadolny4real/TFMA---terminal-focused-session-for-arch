@@ -19,8 +19,8 @@ Script universal do Terminal Focus. Em instalação normal:
   1. instala os pacotes oficiais de packages/terminal-focus.txt;
   2. instala os pacotes AUR se houver helper (yay/paru/...) e valida serviços;
   3. instala logout/shutdown em /usr/local/bin;
-  4. implantam tmux, camada kitty (validação), elinks e entrypoint SDDM,
-     todos com backup do destino anterior;
+  4. implantam tmux, fish do TFMA, camada kitty (validação), elinks e
+     entrypoint SDDM, todos com backup do destino anterior;
   5. roda tests/check.sh no final.
 
 Nada do dotctl nem do Neovim-IDE é alterado por este script.
@@ -66,6 +66,7 @@ required_scripts=(
     check-prerequisites.sh
     install-commands.sh
     deploy-tmux.sh
+    deploy-fish.sh
     deploy-kitty.sh
     deploy-elinks.sh
     deploy-sddm.sh
@@ -98,14 +99,14 @@ if [[ "$mode" == check ]]; then
     exit 0
 fi
 
-log "[1/8] Pacotes oficiais"
+log "[1/9] Pacotes oficiais"
 if (( assume_yes )); then
     "$repo/scripts/install-packages.sh" --yes
 else
     "$repo/scripts/install-packages.sh"
 fi
 
-log "[2/8] Pacotes AUR e serviços"
+log "[2/9] Pacotes AUR e serviços"
 if (( skip_aur )); then
     warn "--skip-aur: instalação AUR ignorada; mostrando o estado atual."
     "$repo/scripts/check-prerequisites.sh"
@@ -122,28 +123,32 @@ else
     "$repo/scripts/check-prerequisites.sh"
 fi
 
-log "[3/8] Comandos logout/shutdown"
+log "[3/9] Comandos logout/shutdown"
 "$repo/scripts/install-commands.sh"
 
-log "[4/8] tmux (~/.tmux.conf)"
+log "[4/9] tmux (~/.tmux.conf)"
 "$repo/scripts/deploy-tmux.sh"
 
-log "[5/8] Camada kitty (validação)"
+log "[5/9] fish do TFMA (~/.config/fish/conf.d/tfma.fish)"
+"$repo/scripts/deploy-fish.sh"
+
+log "[6/9] Camada kitty (validação)"
 "$repo/scripts/deploy-kitty.sh"
 
-log "[6/8] elinks (~/.config/elinks/elinks.conf)"
+log "[7/9] elinks (~/.config/elinks/elinks.conf)"
 "$repo/scripts/deploy-elinks.sh"
 
-log "[7/8] Entrypoint do SDDM"
+log "[8/9] Entrypoint do SDDM"
 "$repo/scripts/deploy-sddm.sh"
 
-log "[8/8] Validação final"
+log "[9/9] Validação final"
 "$repo/tests/check.sh"
 
 log "Concluído"
 cat <<'EOF'
 Pendências manuais:
-  - whatscli: se o QR falhar com err-client-outdated, rode scripts/update-whatscli.sh (requer go) e abra de novo; depois escaneie o QR com o celular.
+  - whatscli: se o QR falhar com err-client-outdated, rode scripts/update-whatscli.sh (requer go) e abra de novo; o QR se ajusta a painéis de 76+ colunas; depois escaneie com o celular.
+  - Copy/paste: o Ctrl+C do copy-mode e o Ctrl+V (clipboard Wayland) valem na sessão tmux; em novos painéis o fish também renomeia o ytm para a aba "music".
   - Neovim-IDE: rode :Lazy, :Mason e :checkhealth; abra um .java e uma nota do vault.
   - Faça logout, entre em "Terminal Focus" no SDDM e teste acentos, barra e icat/yazi.
   - Se faltou algum pacote AUR (sem helper): yay -S --needed bluetui whatscli ytm-player tdf lazysql.
