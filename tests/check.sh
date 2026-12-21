@@ -249,7 +249,11 @@ if [[ -r "$kitty_conf" ]]; then
         kitty_static_problem=0
         for needle in \
             'window_padding_width 0' \
+            'hide_window_decorations yes' \
+            'tab_bar_style hidden' \
             'tab_bar_min_tabs 2' \
+            'tab_bar_margin_width 0' \
+            'tab_bar_margin_height 0 0' \
             'map ctrl+shift+t send_key alt+t' \
             'map ctrl+shift+w send_key alt+w' \
             'map ctrl+shift+tab send_key alt+left' \
@@ -260,7 +264,7 @@ if [[ -r "$kitty_conf" ]]; then
                 kitty_static_problem=1
             fi
         done
-        (( kitty_static_problem == 0 )) && ok "kitty tfma.conf: sem padding, sem barra de abas do kitty e atalhos Ctrl+Shift mapeados"
+        (( kitty_static_problem == 0 )) && ok "kitty tfma.conf: sem padding/decoração, sem barra de abas do kitty e atalhos Ctrl+Shift mapeados"
     else
         pend "kitty: binário ausente; camada não validada"
     fi

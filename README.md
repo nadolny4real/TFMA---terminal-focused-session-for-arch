@@ -105,7 +105,7 @@ As abas ficam na barra do rodapé (janelas do tmux). O prefixo `Ctrl-b` também 
 | Sair da sessão | `Ctrl-b L` (confirma) |
 | Desligar | `Ctrl-b Q` (confirma) |
 
-O kitty traduz `Ctrl+Shift+*` para `Alt+*` e o tmux captura no root: assim funciona mesmo com o foco dentro de outra TUI. A barra de abas do kitty fica oculta (`tab_bar_min_tabs 2`), porque as abas são as janelas do tmux. `Ctrl-b d` era o detach padrão; aqui foi religado a `new-window` porque detach encerraria `kitty`/`cage` e voltaria ao SDDM. Fechar a última aba com `Ctrl+Shift+W` é protegido (mostra aviso em vez de derrubar a sessão); para encerrar de fato use `exit` no shell.
+O kitty traduz `Ctrl+Shift+*` para `Alt+*` e o tmux captura no root: assim funciona mesmo com o foco dentro de outra TUI. A barra de abas do kitty fica oculta (`tab_bar_style hidden`, `tab_bar_min_tabs 2`, margens zeradas), porque as abas são as janelas do tmux, e `hide_window_decorations yes` desliga a barra de título client-side que o cage forçava (ela reservava 38 px e deixava a faixa preta embaixo da barra do tmux). Essas duas mudanças de geometria só valem em um **novo processo kitty**: rode `sudo scripts/deploy-sddm.sh` e faça `logout`/login para aplicar ABNT2 e a barra no rodapé. `Ctrl-b d` era o detach padrão; aqui foi religado a `new-window` porque detach encerraria `kitty`/`cage` e voltaria ao SDDM. Fechar a última aba com `Ctrl+Shift+W` é protegido (mostra aviso em vez de derrubar a sessão); para encerrar de fato use `exit` no shell.
 
 ## Sair ou desligar
 
