@@ -87,7 +87,7 @@ Ordem de prioridade; cada item vira um commit, pushado após a validação.
 - [x] Skill revisada e publicada (`4f285b8`).
 - [x] Remote do TFMA configurado e `main` publicada.
 - [x] **Item 1 — README.md** (este arquivo).
-- [ ] Item 2 — estrutura versionada (`packages/`, `dotfiles/`, `scripts/`, `tests/`).
+- [x] Item 2 — estrutura versionada (`packages/`, `dotfiles/`, `scripts/`, `tests/`).
 - [ ] Item 3 — alinhar URLs no ArchHypr (commit separado, depende de autorização).
 - [ ] Item 4 — `packages/terminal-focus.txt` + `scripts/install-packages.sh`.
 - [ ] Item 5 — checagem de AUR helper/serviços e notas do `whatscli`.
