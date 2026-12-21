@@ -13,6 +13,10 @@ Estes patches são os dois primeiros commits do PR upstream
    `modernc.org/sqlite` e ajusta a sessão.
 2. `0002-improve-qr-login.patch` — melhora a exibição do QR (área com borda,
    redimensionamento e status de conexão).
+3. `0003-full-width-qr.patch` — ajuste local do TFMA: enquanto o QR está
+   visível, o painel de mensagens ocupa também a coluna da sidebar; sem isso
+   o QR só caberia em ~192 colunas e painéis de 80–160 mostravam apenas
+   "QR code does not fit". Validado em pty de 76 a 192 colunas.
 
 Eles são aplicados por `scripts/update-whatscli.sh` sobre o commit fixo
 `2dad1031c714560ff18acfa3ab1d70f92c7e37b8` do upstream, compilando um binário

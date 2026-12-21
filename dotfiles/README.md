@@ -10,3 +10,4 @@ Subpastas:
 - `tmux/` — multiplexador e barra (item 9)
 - `kitty/` — camada de terminal carregada por `kitty -c` (item 10)
 - `elinks/` — navegador TUI (item 13)
+- `fish/` — `tfma.fish`, instalado em `~/.config/fish/conf.d/tfma.fish` (arquivo próprio do TFMA; nunca altera `conf.d/rice-arch.fish`)
