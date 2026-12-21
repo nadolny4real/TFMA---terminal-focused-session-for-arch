@@ -1,4 +1,13 @@
 # TFMA: complementa o fish do dotctl (não altera conf.d/rice-arch.fish).
+# A sessão SDDM/cage não herda ~/.local/bin no PATH; sem isto o fish encontra
+# primeiro /usr/bin/whatscli (AUR antigo, com err-client-outdated) em vez do
+# binário corrigido em ~/.local/bin/whatscli.
+if status is-interactive
+    if test -d "$HOME/.local/bin"; and not contains -- "$HOME/.local/bin" $PATH
+        set -gx PATH "$HOME/.local/bin" $PATH
+    end
+end
+
 # Marca a janela tmux como "usada" no primeiro comando do fish, inclusive
 # builtins como cd/set; sem isso, a janela criada sem nenhum comando é fechada
 # sozinha pelo tmux ao sair dela (scripts/tmux-empty-window.sh).

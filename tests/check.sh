@@ -265,6 +265,8 @@ fish_conf="$repo/dotfiles/fish/tfma.fish"
 if [[ -r "$fish_conf" ]]; then
     fish_problem=0
     for needle in \
+        '$HOME/.local/bin' \
+        'set -gx PATH' \
         'fish_preexec' \
         '@tfma_virgin 0' \
         'function ytm --wraps=/usr/bin/ytm' \
@@ -280,10 +282,25 @@ if [[ -r "$fish_conf" ]]; then
             falhar "fish rejeitou dotfiles/fish/tfma.fish: $fish_err"
             fish_problem=1
         fi
+        # Simula a sessão SDDM/cage: PATH sem ~/.local/bin precisa ganhar o
+        # binário do TFMA antes de /usr/bin/whatscli.
+        mkdir -p "$tmpdir/fishhome/.local/bin" "$tmpdir/fishxdg/fish/conf.d" "$tmpdir/fishbin"
+        cp -- "$fish_conf" "$tmpdir/fishxdg/fish/conf.d/tfma.fish"
+        printf '#!/bin/sh\nexit 0\n' > "$tmpdir/fishhome/.local/bin/whatscli"
+        printf '#!/bin/sh\nexit 0\n' > "$tmpdir/fishbin/whatscli"
+        chmod +x "$tmpdir/fishhome/.local/bin/whatscli" "$tmpdir/fishbin/whatscli"
+        resolved=$(env -i HOME="$tmpdir/fishhome" XDG_CONFIG_HOME="$tmpdir/fishxdg" \
+            PATH="$tmpdir/fishbin:/usr/bin:/bin" TERM=xterm fish -i -c 'command -v whatscli' 2>/dev/null | tail -n 1)
+        if [[ "$resolved" == "$tmpdir/fishhome/.local/bin/whatscli" ]]; then
+            ok "fish tfma.fish: ~/.local/bin entra no PATH antes do whatscli do AUR"
+        else
+            falhar "fish tfma.fish: PATH da sessão não priorizou ~/.local/bin/whatscli (achou: $resolved)"
+            fish_problem=1
+        fi
     else
         pend "fish: binário ausente; sintaxe de tfma.fish não validada"
     fi
-    (( fish_problem == 0 )) && ok "fish tfma.fish: marca janela usada e renomeia ytm para music"
+    (( fish_problem == 0 )) && ok "fish tfma.fish: marca janela usada, prioriza ~/.local/bin e renomeia ytm para music"
 fi
 
 # --- kitty -----------------------------------------------------------------
