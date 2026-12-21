@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# Desliga a máquina com fallback; argumentos de agendamento vão ao /usr/bin/shutdown.
+set -uo pipefail
+
+log()  { printf '==> %s\n' "$*"; }
+warn() { printf 'Aviso: %s\n' "$*" >&2; }
+
+usage() {
+    cat <<'EOF'
+Uso: shutdown [--yes] [+MINUTOS|now] [MENSAGEM]
+
+Sem horário: tenta systemctl poweroff (polkit da sessão ativa), depois
+sudo systemctl poweroff e, por fim, /usr/bin/shutdown now.
+
+Com +MINUTOS/now: delega direto a /usr/bin/shutdown "$@" para respeitar
+o agendamento — loginctl não tem subcomando poweroff neste systemd.
+
+Opções:
+  --yes, -y  Pula a confirmação
+  -h, --help Mostra esta ajuda
+EOF
+}
+
+assume_yes=0
+args=()
+while (( $# )); do
+    case "$1" in
+        --yes|-y)   assume_yes=1 ;;
+        -h|--help)  usage; exit 0 ;;
+        *)          args+=("$1") ;;
+    esac
+    shift
+done
+
+if (( ! assume_yes )); then
+    printf 'Desligar agora? [y/N] '
+    IFS= read -r answer || true
+    case "$answer" in
+        [yY]*|[sS]*) ;;
+        *) log "Cancelado."; exit 0 ;;
+    esac
+fi
+
+if (( ${#args[@]} )); then
+    log "Agendamento detectado: /usr/bin/shutdown ${args[*]}"
+    exec /usr/bin/shutdown "${args[@]}"
+fi
+
+# systemctl sem sudo costuma ser autorizado pelo polkit quando há sessão
+# local ativa — justamente o caso da sessão Terminal Focus.
+if command -v systemctl >/dev/null 2>&1 && systemctl poweroff; then
+    exit 0
+fi
+warn "systemctl poweroff falhou; tentando com sudo."
+if sudo systemctl poweroff; then
+    exit 0
+fi
+warn "sudo systemctl poweroff falhou; tentando /usr/bin/shutdown now."
+exec /usr/bin/shutdown now

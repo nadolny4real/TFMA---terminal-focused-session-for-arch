@@ -70,9 +70,13 @@ O retorno ao SDDM acontece por encerramento da cadeia `tmux → kitty → cage`.
 | :--- | :--- |
 | `exit` na última janela | Encerra a sessão e volta ao SDDM |
 | `logout` | `loginctl terminate-session "$XDG_SESSION_ID"` — volta ao SDDM a partir de qualquer terminal |
-| `shutdown` | Confirmação, `loginctl poweroff` com fallback para `sudo systemctl poweroff`; argumentos são repassados a `/usr/bin/shutdown` |
+| `shutdown` | Confirmação; `systemctl poweroff` → `sudo systemctl poweroff` → `/usr/bin/shutdown now`. Com `+MINUTOS`/`now`, delega direto a `/usr/bin/shutdown "$@"`. |
 
-Os scripts serão instalados em `/usr/local/bin` porque `~/.local/bin` **não está no PATH** nesta máquina. Em bash *login*, o builtin `logout` tem prioridade sobre o script — documentado como ressalva.
+`loginctl` **não tem subcomando `poweroff`** neste systemd 262 — o help lista só `terminate-session`, `kill-session` etc. Por isso a primeira tentativa é `systemctl poweroff` (autorizada pelo polkit da sessão local ativa), com `sudo` como fallback.
+
+`scripts/install-commands.sh` instala ambos em `/usr/local/bin` com `sudo install -m 755`, porque `~/.local/bin` **não está no PATH** nesta máquina. O `shutdown` chama sempre o caminho absoluto `/usr/bin/shutdown`, então não há recursão com o script instalado. Em bash *login*, o builtin `logout` tem prioridade: use `command logout` ou `/usr/local/bin/logout`.
+
+A autorização via polkit dentro do cage ainda precisa de teste real em horário seguro — os scripts foram validados por sintaxe, `--help` e instalação em diretório temporário, mas nenhum desligamento foi executado.
 
 ## Rollback
 
@@ -94,7 +98,7 @@ Ordem de prioridade; cada item vira um commit, pushado após a validação.
 - [x] Item 3 — alinhar URLs no dotctl (commit separado, autorizado).
 - [x] Item 4 — `packages/terminal-focus.txt` + `scripts/install-packages.sh` (`lazysql` reclassificado como AUR).
 - [x] Item 5 — checagem de AUR helper/serviços e notas do `whatscli` (`check-prerequisites.sh`).
-- [ ] Item 6 — `scripts/shutdown`, `scripts/logout` e `scripts/install-commands.sh`.
+- [x] Item 6 — `scripts/shutdown`, `scripts/logout` e `scripts/install-commands.sh`.
 - [ ] Item 7 — `scripts/status-battery.sh`.
 - [ ] Item 8 — `scripts/status-network.sh` e `scripts/status-bluetooth.sh`.
 - [ ] Item 9 — `dotfiles/tmux/tmux.conf` + deploy com backup.

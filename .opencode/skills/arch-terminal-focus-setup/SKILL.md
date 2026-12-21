@@ -130,7 +130,7 @@ Valide fazendo logout, escolhendo "Terminal Focus" no SDDM, digitando acentos no
 - `unbind d` / `bind d new-window`: `Ctrl-b d` encerraria o kitty e o cage, devolvendo ao SDDM sem querer.
 - `set -g update-environment` deve preservar as variáveis do kitty usadas na detecção do protocolo gráfico; validar na prática.
 
-Saída explícita: `scripts/shutdown` e `scripts/logout` versionados e instalados em `/usr/local/bin` com `sudo install -m 755` (porque `~/.local/bin` **não está no PATH** desta máquina). `logout` chama `loginctl terminate-session "$XDG_SESSION_ID"`; `shutdown` pede confirmação, tenta `loginctl poweroff`, cai para `sudo systemctl poweroff` e repassa argumentos a `/usr/bin/shutdown "$@"` quando houver. Testar autorização (polkit) dentro do cage, que não tem agente gráfico. Em bash *login*, o builtin `logout` tem prioridade sobre o script — documentar.
+Saída explícita: `scripts/shutdown` e `scripts/logout` versionados e instalados por `scripts/install-commands.sh` em `/usr/local/bin` com `sudo install -m 755` (porque `~/.local/bin` **não está no PATH** desta máquina). `logout` chama `loginctl terminate-session "$XDG_SESSION_ID"` (com fallback para a sessão com seat do usuário), sem confirmação. `shutdown` pede confirmação, tenta `systemctl poweroff` → `sudo systemctl poweroff` → `/usr/bin/shutdown now`; com `+MINUTOS`/`now`, delega direto a `/usr/bin/shutdown "$@"`. **`loginctl poweroff` não existe** neste systemd 262 — não usar. Testar autorização (polkit) dentro do cage, que não tem agente gráfico. Em bash *login*, o builtin `logout` tem prioridade: usar `command logout`.
 
 ### Fase 4 — kitty
 

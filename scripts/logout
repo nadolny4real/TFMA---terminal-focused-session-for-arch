@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# Encerra a sessão logind atual (tmux -> kitty -> cage) e devolve ao SDDM.
+set -euo pipefail
+
+usage() {
+    cat <<'EOF'
+Uso: logout
+
+Encerra a sessão logind atual com loginctl terminate-session. Não pede
+confirmação: o objetivo é voltar ao SDDM a partir de qualquer terminal.
+
+Em bash login, o builtin 'logout' tem prioridade sobre este arquivo.
+Nesse caso use: command logout   (ou /usr/local/bin/logout)
+EOF
+}
+
+case "${1:-}" in
+    -h|--help) usage; exit 0 ;;
+    "") ;;
+    *) printf 'Erro: logout não aceita argumentos.\n' >&2; exit 1 ;;
+esac
+
+session=${XDG_SESSION_ID:-}
+if [[ -z "$session" ]]; then
+    # Sem XDG_SESSION_ID (ex.: tty ou sessão filha), pega a sessão com seat
+    # deste usuário. list-sessions: ID UID USER SEAT LED... TYPE...
+    session=$(loginctl list-sessions --no-legend 2>/dev/null \
+        | awk -v u="$(id -un)" '$3 == u && $4 != "-" { print $1; exit }')
+fi
+[[ -n "$session" ]] || {
+    printf 'Erro: nenhuma sessão logind encontrada para encerrar.\n' >&2
+    exit 1
+}
+
+printf 'Encerrando sessão %s...\n' "$session" >&2
+exec loginctl terminate-session "$session"
