@@ -21,3 +21,4 @@ playerctl
 elinks
 lazygit
 jdk21-openjdk
+python-dbus-fast
