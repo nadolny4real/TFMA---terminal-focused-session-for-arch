@@ -100,7 +100,7 @@ jdk21-openjdk
 
 Compare `pacman -Qq` com o manifesto e instale **só o que falta** com `sudo pacman -Syu --needed -- <pacotes>` — é o mesmo mecanismo do `dot update` e evita surpresas em reexecuções. `scripts/install-packages.sh` pede confirmação por padrão (o `-Syu` atualiza o sistema), oferece `--check` para prévia e `--yes` para pular. `jdtls` não entra aqui: o extra `lang.java` do LazyVim instala pelo Mason.
 
-AUR: não há helper instalado nesta máquina. **Não instale às escondidas**: o installer do TFMA deve detectar `yay`/`paru`, avisar e oferecer opção. Restam `bluetui`, `whatscli`, `ytm-player`, `tdf` e `lazysql`. `bluetooth.service`, `pipewire.socket`, `pipewire-pulse.socket` e `wireplumber.service` já estão `enabled` — só validar. `whatscli` exige vinculação manual pelo celular; documentar.
+AUR: não há helper instalado nesta máquina. **Não instale às escondidas**: `packages/terminal-focus-aur.txt` declara `bluetui`, `whatscli`, `ytm-player`, `tdf` e `lazysql`, e `scripts/check-prerequisites.sh` só reporta por padrão — `--install` exige helper (`yay`/`paru`) e confirmação. `bluetooth.service`, `pipewire.socket`, `pipewire-pulse.socket` e `wireplumber.service` já estão `enabled` — só validar, nunca re-habilitar. `whatscli` exige vinculação manual pelo celular (QR); o verificador sempre lembra isso.
 
 ### Fase 2 — Entrada no SDDM
 
@@ -152,7 +152,7 @@ Editar o repo em branch nova (push para revisão), mantendo o diff local de `cod
 ### Fase 6 — Ferramentas restantes
 
 - **elinks** (`~/.elinks/elinks.conf`): `ui.sessions.homepage = "https://lite.duckduckgo.com/lite/"`; smart prefixes `d` (DuckDuckGo Lite) e `aw` (Arch Wiki).
-- **nmtui/bluetui/pulsemixer/ytm-player/whatscli/lazygit/lazysql/btop/yazi**: usar direto; só documentar atalhos e o pareamento do `whatscli`.
+- **nmtui/bluetui/pulsemixer/ytm-player/whatscli/lazygit/lazysql/btop/yazi**: usar direto; só documentar atalhos. O pareamento do `whatscli` é manual: rode uma vez na sessão, escaneie o QR com o celular e deixe o processo no painel `media/docs`.
 
 ### Fase 7 — Validação final
 

@@ -44,12 +44,14 @@ O projeto antes chamado `ArchHypr_Dotfiles` foi renomeado para **dotctl**: diret
 ## Pré-requisitos
 
 - Arch Linux funcional, SDDM ativo, usuário comum com `sudo` e rede.
-- `git`, `pacman` e, para os pacotes AUR, um helper (`yay`/`paru`). **Não há helper instalado nesta máquina** — o instalador do TFMA deve detectar e avisar, não instalar escondido.
+- `git`, `pacman` e, para os pacotes AUR, um helper (`yay`/`paru`). **Não há helper instalado nesta máquina** — o verificador do TFMA detecta e avisa, não instala escondido.
 - Pacotes oficiais do manifesto `packages/terminal-focus.txt`: `cage`, `kitty`, `tmux`, `yazi`, `btop`, `networkmanager`, `pulsemixer`, `elinks`, `lazygit`, `jdk21-openjdk`.
-- AUR: `bluetui`, `whatscli`, `ytm-player`, `tdf` **e `lazysql`** (que não está nos repos oficiais — `pacman -Si lazysql` falha). O `jdtls` **não** vem do AUR: é instalado pelo Mason através do extra `lang.java` do LazyVim.
+- AUR (`packages/terminal-focus-aur.txt`): `bluetui`, `whatscli`, `ytm-player`, `tdf` **e `lazysql`** (que não está nos repos oficiais — `pacman -Si lazysql` falha). O `jdtls` **não** vem do AUR: é instalado pelo Mason através do extra `lang.java` do LazyVim.
 - `scripts/install-packages.sh --check` mostra o que falta sem instalar; a execução normal pede confirmação antes do `-Syu`.
-- Serviços `bluetooth.service`, `pipewire.socket`, `pipewire-pulse.socket` e `wireplumber.service` já estão `enabled` — só precisam ser validados.
-- `whatscli` exige vinculação manual com o celular (QR); não é automatizável.
+- `scripts/check-prerequisites.sh` reporta helper, pacotes AUR e serviços; `--install` só atua com helper presente e confirmação explícita.
+- Serviços `bluetooth.service`, `pipewire.socket`, `pipewire-pulse.socket` e `wireplumber.service` já estão `enabled` — são validados, não re-habilitados.
+
+Vinculação do `whatscli`: rode `whatscli` uma vez dentro da sessão `foco`, escaneie o QR com o WhatsApp do celular e deixe o processo no painel `media/docs`. É a única etapa que nenhum script pode fazer; o verificador lembra isso ao final.
 - O `keyd` é global e pertence ao dotctl; não altere `/etc/keyd/default.conf` daqui.
 
 ## Ordem de aplicação (quando a implementação estiver pronta)
@@ -91,7 +93,7 @@ Ordem de prioridade; cada item vira um commit, pushado após a validação.
 - [x] Item 2 — estrutura versionada (`packages/`, `dotfiles/`, `scripts/`, `tests/`).
 - [x] Item 3 — alinhar URLs no dotctl (commit separado, autorizado).
 - [x] Item 4 — `packages/terminal-focus.txt` + `scripts/install-packages.sh` (`lazysql` reclassificado como AUR).
-- [ ] Item 5 — checagem de AUR helper/serviços e notas do `whatscli`.
+- [x] Item 5 — checagem de AUR helper/serviços e notas do `whatscli` (`check-prerequisites.sh`).
 - [ ] Item 6 — `scripts/shutdown`, `scripts/logout` e `scripts/install-commands.sh`.
 - [ ] Item 7 — `scripts/status-battery.sh`.
 - [ ] Item 8 — `scripts/status-network.sh` e `scripts/status-bluetooth.sh`.

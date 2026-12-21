@@ -1,0 +1,8 @@
+# Terminal Focus — pacotes AUR (pré-requisitos checados, nunca instalados escondido).
+# Checados por scripts/check-prerequisites.sh; --install usa yay/paru explicitamente.
+# Um pacote por linha; "#" inicia comentário.
+bluetui    # TUI para Bluetooth
+whatscli   # WhatsApp no terminal (exige vinculação por QR)
+ytm-player # YouTube Music no terminal
+tdf        # leitura de PDFs no terminal
+lazysql    # TUI de banco de dados; não existe nos repos oficiais (0.7.0-1 no AUR)
