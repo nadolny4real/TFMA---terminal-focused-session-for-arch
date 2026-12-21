@@ -124,7 +124,7 @@ Ordem de prioridade; cada item vira um commit, pushado após a validação.
 - [x] Item 11 — `dotfiles/sddm/terminal-focus.desktop` + `deploy-sddm.sh` (deploy em dir temporário validado; teste real no SDDM pendente: `cage`/`tmux` não instalados).
 - [x] Item 12 — branch `feat/universal-editor` no Neovim-IDE com push (Java, `obsidian.nvim`, ponte de tema dotctl; validação estática/headless ok; `:Lazy`/`:Mason`/`:checkhealth` e testes visuais pendentes).
 - [x] Item 13 — `dotfiles/elinks/elinks.conf` + `scripts/deploy-elinks.sh` (destino `~/.config/elinks/elinks.conf`, XDG do ELinks 0.20; validado com binário extraído 0.20.1.1 e backup em teste; instalação via pacote oficial e teste de sessão pendentes) e atalhos da stack TUI no README (inclui QR manual do `whatscli`).
-- [x] Item 14 — `tests/check.sh` (execução local: 18 ok, 15 pendências de comandos/pacotes, 1 aviso externo, 0 falhas; ramos `tmux`/`elinks` validados com binários extraídos 3.8a/0.20.1.1; `--strict` disponível para a validação final). O `dot check` do dotctl retorna 1 por bug de `trap`/`set -u` no próprio `dot` (prévia impressa; tratar no repo dotctl).
+- [x] Item 14 — `tests/check.sh` (execução local após a correção do dotctl `e56a055`: 19 ok, 15 pendências de comandos/pacotes, 0 avisos, 0 falhas; ramos `tmux`/`elinks` validados com binários extraídos 3.8a/0.20.1.1; `--strict` disponível para a validação final).
 - [x] Item 15 — todos os commits seguem o padrão `tipo(escopo): descrição`, um commit por item/entrega (ex.: `feat(elinks)`, `test(check)`, `docs(readme)`).
 
 A ordem protege duas coisas: nenhum arquivo é escrito antes de seu dono estar definido, e o entrypoint do SDDM (item 11) só aparece quando tmux e kitty já estão prontos.
