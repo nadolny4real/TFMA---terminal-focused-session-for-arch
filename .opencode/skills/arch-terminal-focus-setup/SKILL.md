@@ -135,9 +135,9 @@ Saída explícita: `scripts/shutdown` e `scripts/logout` versionados e instalado
 
 ### Fase 4 — kitty
 
-`dotfiles/kitty/tfma.conf` versionado, carregado por `kitty -c`. Começa com `include ~/.config/kitty/kitty.conf` para herdar `JetBrainsMono Nerd Font`, `shell /usr/bin/fish` e `confirm_os_window_close 0`; depois sobrescreve com a paleta Mocha explícita (base `1e1e2e`, texto `cdd6f4`, etc.). Nunca escrever em `kitty.conf`/`colors.conf`: o `dot apply` e o `theme.sh` são os donos.
+`dotfiles/kitty/tfma.conf` versionado, carregado por `kitty -c`. Começa com `include ~/.config/kitty/kitty.conf` para herdar `JetBrainsMono Nerd Font`, `shell /usr/bin/fish` e `confirm_os_window_close 0`; depois sobrescreve com a paleta Mocha explícita (base `1e1e2e`, texto `cdd6f4`, etc.). Nunca escrever em `kitty.conf`/`colors.conf`: o `dot apply` e o `theme.sh` são os donos. `scripts/deploy-kitty.sh` não copia nada — valida a camada e imprime o comando de lançamento.
 
-Validação: abrir kitty com `-c`, checar `COLORTERM`/fonte, rodar `kitty +kitten icat <imagem>` e conferir preview do yazi **dentro da sessão `foco`**.
+Validação automática já usada: `kitty +runpy 'from kitty.config import load_config; o=load_config(".../tfma.conf"); print(o.background.as_sharp, ...)'` confirmou Mocha, fonte e shell efetivos. O teste visual (`kitty +kitten icat <imagem>` e preview do yazi) precisa de uma sessão real: sem `/dev/tty` o icat falha com "Failed to open controlling terminal", o que **não** indica problema de config.
 
 ### Fase 5 — Neovim-IDE como editor universal
 
