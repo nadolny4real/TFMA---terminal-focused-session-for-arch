@@ -49,6 +49,11 @@ required=(
     'set protocol.rewrite.enable-smart = 1'
     'set protocol.rewrite.smart.d = "https://lite.duckduckgo.com/lite/?q=%s"'
     'set protocol.rewrite.smart.aw = "https://wiki.archlinux.org/index.php?search=%s"'
+    'set terminal._template_.colors = 4'
+    'set document.colors.use_document_colors = 0'
+    'set document.colors.text = "#cdd6f4"'
+    'set document.colors.background = "#1e1e2e"'
+    'set document.colors.link = "#89b4fa"'
 )
 for needle in "${required[@]}"; do
     grep -Fqx -- "$needle" "$source_config" || die "opção esperada ausente na config: $needle"
@@ -63,6 +68,17 @@ if command -v elinks >/dev/null 2>&1; then
         if printf '%s\n' "$output" | grep -qiE 'parse error|syntax error|unknown option|bad value'; then
             printf '%s\n' "$output" >&2
             die "elinks reportou erro ao ler a config."
+        fi
+        # Confirma que o modo true color fixa a paleta Mocha num link local
+        # (sem depender de rede): o link precisa sair em azul #89b4fa.
+        cat > "$tmpdir/t.html" <<'HTML'
+<html><body><a href="https://example.com">link</a> texto</body></html>
+HTML
+        color_out=$(elinks -config-dir "$tmpdir" -dump -dump-color-mode 4 "$tmpdir/t.html" 2>&1) || true
+        if printf '%s\n' "$color_out" | grep -Fq $'\033[38;2;137;180;250m'; then
+            log "true color do elinks: link em #89b4fa confirmado"
+        else
+            die "elinks não aplicou o modo true color/paleta Mocha (link sem #89b4fa)."
         fi
         log "parser do elinks ($(elinks -version 2>/dev/null | head -n1)): ok"
     else
