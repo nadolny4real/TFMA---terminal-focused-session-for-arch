@@ -1,0 +1,432 @@
+#!/usr/bin/env bash
+# Validação leve do TFMA (item 14): arquivos, manifests, scripts e configs.
+# Não instala nada e não modifica dotctl nem configs do usuário.
+set -uo pipefail
+
+script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
+repo=$(cd -- "$script_dir/.." && pwd -P)
+
+n_ok=0
+n_pend=0
+n_warn=0
+n_fail=0
+
+ok()     { n_ok=$((n_ok + 1));       printf '[OK]       %s\n' "$*"; }
+pend()   { n_pend=$((n_pend + 1));   printf '[PENDENTE] %s\n' "$*"; }
+avisar() { n_warn=$((n_warn + 1));   printf '[AVISO]    %s\n' "$*"; }
+falhar() { n_fail=$((n_fail + 1));   printf '[FALHA]    %s\n' "$*"; }
+
+usage() {
+    cat <<'EOF'
+Uso: tests/check.sh [--strict]
+
+Validação leve, sem instalar nada e sem alterar configs do usuário/dotctl:
+  - arquivos obrigatórios, manifests e sintaxe/permissão dos scripts
+  - comandos esperados no PATH (ausentes são pendências, não falhas)
+  - tmux.conf, camada kitty, entrypoint SDDM e elinks.conf
+  - dot check no dotctl, se o repositório estiver presente
+  - bash -n em todos os scripts e validação do parser quando a ferramenta existe
+
+Opções:
+  --strict    Trata pendências e avisos como falha (saída 1).
+  -h, --help  Mostra esta ajuda.
+
+Saia 1 somente com falhas no repositório/configs (ou qualquer pendência em
+--strict). Teste real de login no SDDM, acentos e preview no tmux é manual.
+EOF
+}
+
+strict=0
+while (( $# )); do
+    case "$1" in
+        --strict) strict=1 ;;
+        -h|--help) usage; exit 0 ;;
+        *) printf 'Erro: opção desconhecida: %s\n' "$1" >&2; exit 2 ;;
+    esac
+    shift
+done
+
+tmp_root=/tmp/opencode
+[[ -d "$tmp_root" && -w "$tmp_root" ]] || tmp_root=${TMPDIR:-/tmp}
+tmpdir=$(mktemp -d "$tmp_root/tfma-check.XXXXXX") || {
+    printf 'Erro: não foi possível criar diretório temporário em %s\n' "$tmp_root" >&2
+    exit 1
+}
+tmux_socket="tfma-check-$$"
+
+cleanup() {
+    if command -v tmux >/dev/null 2>&1; then
+        tmux -L "$tmux_socket" kill-server >/dev/null 2>&1 || true
+    fi
+    rm -rf -- "$tmpdir"
+}
+trap cleanup EXIT
+
+printf '==> TFMA check: %s\n' "$repo"
+
+# --- arquivos obrigatórios -------------------------------------------------
+required_files=(
+    README.md
+    .opencode/skills/arch-terminal-focus-setup/SKILL.md
+    packages/terminal-focus.txt
+    packages/terminal-focus-aur.txt
+    dotfiles/tmux/tmux.conf
+    dotfiles/kitty/tfma.conf
+    dotfiles/sddm/terminal-focus.desktop
+    dotfiles/elinks/elinks.conf
+    scripts/install-packages.sh
+    scripts/check-prerequisites.sh
+    scripts/install-commands.sh
+    scripts/logout
+    scripts/shutdown
+    scripts/status-battery.sh
+    scripts/status-network.sh
+    scripts/status-bluetooth.sh
+    scripts/deploy-tmux.sh
+    scripts/deploy-kitty.sh
+    scripts/deploy-sddm.sh
+    scripts/deploy-elinks.sh
+    tests/check.sh
+    tests/README.md
+)
+missing_files=()
+for rel in "${required_files[@]}"; do
+    [[ -r "$repo/$rel" ]] || missing_files+=("$rel")
+done
+if (( ${#missing_files[@]} )); then
+    for rel in "${missing_files[@]}"; do
+        falhar "arquivo obrigatório ausente/ilegível: $rel"
+    done
+else
+    ok "arquivos obrigatórios presentes (${#required_files[@]})"
+fi
+
+# --- manifests -------------------------------------------------------------
+parse_manifest() {
+    awk '{ sub(/#.*/, ""); gsub(/^[[:space:]]+|[[:space:]]+$/, ""); if (length) print }' "$1"
+}
+
+validate_manifest() {
+    local file=$1 label=$2
+    shift 2
+    local required=("$@")
+    local entries=()
+    mapfile -t entries < <(parse_manifest "$file" 2>/dev/null)
+
+    if (( ${#entries[@]} == 0 )); then
+        falhar "manifesto $label vazio ou ilegível"
+        return
+    fi
+
+    local invalid=() pkg
+    for pkg in "${entries[@]}"; do
+        [[ "$pkg" =~ ^[a-z0-9@._+-]+$ ]] || invalid+=("$pkg")
+    done
+    if (( ${#invalid[@]} )); then
+        falhar "manifesto $label com nome inválido: ${invalid[*]}"
+    else
+        ok "manifesto $label: ${#entries[@]} pacote(s), nomes válidos"
+    fi
+
+    local dups
+    dups=$(printf '%s\n' "${entries[@]}" | sort | uniq -d | tr '\n' ' ')
+    if [[ -n "$dups" ]]; then
+        falhar "manifesto $label com duplicado(s): $dups"
+    else
+        ok "manifesto $label: sem duplicados"
+    fi
+
+    local missing_req=()
+    for pkg in "${required[@]}"; do
+        if ! printf '%s\n' "${entries[@]}" | grep -Fxq -- "$pkg"; then
+            missing_req+=("$pkg")
+        fi
+    done
+    if (( ${#missing_req[@]} )); then
+        falhar "manifesto $label sem pacote(s) esperado(s): ${missing_req[*]}"
+    else
+        ok "manifesto $label: pacotes esperados presentes"
+    fi
+}
+
+official_manifest="$repo/packages/terminal-focus.txt"
+aur_manifest="$repo/packages/terminal-focus-aur.txt"
+
+if [[ -r "$official_manifest" ]]; then
+    validate_manifest "$official_manifest" "oficial" \
+        cage kitty tmux yazi btop networkmanager pulsemixer elinks lazygit jdk21-openjdk
+    mapfile -t official_entries < <(parse_manifest "$official_manifest")
+    bad_official=()
+    for pkg in lazysql jdtls; do
+        printf '%s\n' "${official_entries[@]}" | grep -Fxq -- "$pkg" && bad_official+=("$pkg")
+    done
+    if (( ${#bad_official[@]} )); then
+        falhar "manifesto oficial inclui pacote(s) fora dos repos oficiais: ${bad_official[*]}"
+    else
+        ok "manifesto oficial: lazysql/jdtls fora dele (AUR/Mason)"
+    fi
+fi
+
+if [[ -r "$aur_manifest" ]]; then
+    validate_manifest "$aur_manifest" "AUR" bluetui whatscli ytm-player tdf lazysql
+fi
+
+# --- scripts: permissão e sintaxe ------------------------------------------
+script_files=("$repo/tests/check.sh")
+while IFS= read -r file; do
+    script_files+=("$file")
+done < <(find "$repo/scripts" -maxdepth 1 -type f \( -name '*.sh' -o -name logout -o -name shutdown \) -print | sort)
+
+script_problem=0
+for file in "${script_files[@]}"; do
+    rel=${file#"$repo/"}
+    if [[ ! -x "$file" ]]; then
+        falhar "script sem permissão de execução: $rel"
+        script_problem=1
+    fi
+    if ! err=$(bash -n "$file" 2>&1); then
+        falhar "sintaxe bash inválida em $rel: $err"
+        script_problem=1
+    fi
+done
+if (( script_problem == 0 )); then
+    ok "scripts executáveis e sintaxe bash ok (${#script_files[@]})"
+fi
+
+# --- comandos esperados no PATH --------------------------------------------
+command_specs=(
+    "cage|cage"
+    "kitty|kitty"
+    "tmux|tmux"
+    "yazi|yazi"
+    "btop|btop"
+    "nmcli|networkmanager"
+    "nmtui|networkmanager"
+    "pulsemixer|pulsemixer"
+    "elinks|elinks"
+    "lazygit|lazygit"
+    "javac|jdk21-openjdk"
+    "bluetui|bluetui (AUR)"
+    "whatscli|whatscli (AUR)"
+    "ytm-player|ytm-player (AUR)"
+    "tdf|tdf (AUR)"
+    "lazysql|lazysql (AUR)"
+)
+for spec in "${command_specs[@]}"; do
+    cmd=${spec%%|*}
+    pkg=${spec#*|}
+    if command -v "$cmd" >/dev/null 2>&1; then
+        ok "comando no PATH: $cmd"
+    else
+        pend "comando ausente: $cmd (pacote $pkg)"
+    fi
+done
+
+bin_dir=${TFMA_BIN_DIR:-/usr/local/bin}
+for cmd in logout shutdown; do
+    if [[ -x "$bin_dir/$cmd" ]]; then
+        ok "comando TFMA instalado: $bin_dir/$cmd"
+    else
+        pend "comando TFMA não instalado: $bin_dir/$cmd (rode scripts/install-commands.sh)"
+    fi
+done
+
+# --- kitty -----------------------------------------------------------------
+kitty_conf="$repo/dotfiles/kitty/tfma.conf"
+if [[ -r "$kitty_conf" ]]; then
+    if command -v kitty >/dev/null 2>&1; then
+        kitty_code='import os; from kitty.config import load_config; o=load_config(os.environ["TFMA_KITTY_CONF"]); print(o.background.as_sharp, o.foreground.as_sharp, o.font_family, o.shell)'
+        if result=$(TFMA_KITTY_CONF="$kitty_conf" kitty +runpy "$kitty_code" 2>&1); then
+            if [[ "$result" == "#1e1e2e #cdd6f4 "* ]]; then
+                ok "kitty -c: Mocha efetivo ($result)"
+            else
+                falhar "kitty -c não resultou em Mocha: $result"
+            fi
+        else
+            falhar "kitty rejeitou dotfiles/kitty/tfma.conf: $result"
+        fi
+    else
+        pend "kitty: binário ausente; camada não validada"
+    fi
+fi
+
+# --- tmux ------------------------------------------------------------------
+tmux_conf="$repo/dotfiles/tmux/tmux.conf"
+if [[ -r "$tmux_conf" ]]; then
+    content=$(<"$tmux_conf")
+    rendered=${content//__TFMA_SCRIPTS__/$repo/scripts}
+    printf '%s\n' "$rendered" > "$tmpdir/tmux.conf"
+
+    tmux_static_problem=0
+    if grep -Fq '__TFMA_SCRIPTS__' "$tmpdir/tmux.conf"; then
+        falhar "tmux.conf: token __TFMA_SCRIPTS__ não resolvido"
+        tmux_static_problem=1
+    fi
+    for needle in \
+        'set -g default-terminal "tmux-256color"' \
+        'xterm-kitty:RGB' \
+        'set -g allow-passthrough on' \
+        'set -g status on' \
+        'set -g status-position bottom' \
+        'unbind d' \
+        'bind d new-window' \
+        'status-format[0]'; do
+        if ! grep -Fq -- "$needle" "$tmpdir/tmux.conf"; then
+            falhar "tmux.conf: falta diretiva esperada: $needle"
+            tmux_static_problem=1
+        fi
+    done
+    if (( tmux_static_problem == 0 )); then
+        ok "tmux.conf: token resolvido e diretivas essenciais presentes"
+    fi
+
+    if command -v tmux >/dev/null 2>&1; then
+        if tmux -L "$tmux_socket" -f "$tmpdir/tmux.conf" new-session -d -s check >/dev/null 2>&1; then
+            term=$(tmux -L "$tmux_socket" show-options -gv default-terminal 2>/dev/null || true)
+            passthrough=$(tmux -L "$tmux_socket" show-options -gv allow-passthrough 2>/dev/null || true)
+            status_pos=$(tmux -L "$tmux_socket" show-options -gv status-position 2>/dev/null || true)
+            if [[ "$term" == "tmux-256color" && "$passthrough" == "on" && "$status_pos" == "bottom" ]]; then
+                ok "tmux: config aceita (default-terminal=$term, allow-passthrough=$passthrough, status-position=$status_pos)"
+            else
+                falhar "tmux: opções efetivas inesperadas (default-terminal=$term, allow-passthrough=$passthrough, status-position=$status_pos)"
+            fi
+            tmux -L "$tmux_socket" kill-server >/dev/null 2>&1 || true
+        else
+            tmux -L "$tmux_socket" kill-server >/dev/null 2>&1 || true
+            falhar "tmux rejeitou a config renderizada (tfma-check)"
+        fi
+    else
+        pend "tmux: parser não validado (binário ausente; instale pelo manifesto)"
+    fi
+fi
+
+# --- SDDM entrypoint -------------------------------------------------------
+sddm_conf="$repo/dotfiles/sddm/terminal-focus.desktop"
+if [[ -r "$sddm_conf" ]]; then
+    resolved="$kitty_conf"
+    if [[ "$resolved" == *[[:space:]]* ]]; then
+        resolved="\"$resolved\""
+    fi
+    content=$(<"$sddm_conf")
+    rendered=${content//__TFMA_KITTY_CONFIG__/$resolved}
+    printf '%s\n' "$rendered" > "$tmpdir/terminal-focus.desktop"
+
+    sddm_problem=0
+    if grep -Fq '__TFMA_KITTY_CONFIG__' "$tmpdir/terminal-focus.desktop"; then
+        falhar "sddm .desktop: token __TFMA_KITTY_CONFIG__ não resolvido"
+        sddm_problem=1
+    fi
+    if ! grep -Fq 'XKB_DEFAULT_LAYOUT=us XKB_DEFAULT_VARIANT=intl XKB_DEFAULT_MODEL=pc105' "$tmpdir/terminal-focus.desktop"; then
+        falhar "sddm .desktop: env de teclado US-International ausente"
+        sddm_problem=1
+    fi
+    if ! grep -Fq "kitty -c $resolved tmux new-session -A -s foco" "$tmpdir/terminal-focus.desktop"; then
+        falhar "sddm .desktop: Exec não referencia kitty -c <camada> tmux new-session -A -s foco"
+        sddm_problem=1
+    fi
+
+    if command -v desktop-file-validate >/dev/null 2>&1; then
+        validation=$(desktop-file-validate "$tmpdir/terminal-focus.desktop" 2>&1) && vrc=0 || vrc=$?
+        if (( vrc == 0 )); then
+            (( sddm_problem == 0 )) && ok "sddm: .desktop válido"
+        else
+            unexpected=$(printf '%s\n' "$validation" | grep -v 'keys extending the format should start with "X-"' | grep -v '^$' || true)
+            if [[ -z "$unexpected" ]]; then
+                (( sddm_problem == 0 )) && ok "sddm: .desktop válido (só o falso positivo conhecido de DesktopNames)"
+            else
+                falhar "sddm: desktop-file-validate: $unexpected"
+            fi
+        fi
+    else
+        (( sddm_problem == 0 )) && ok "sddm: estrutura estática do .desktop ok"
+        pend "sddm: desktop-file-validate ausente; validação de formato pendente"
+    fi
+fi
+
+# --- elinks ----------------------------------------------------------------
+elinks_conf="$repo/dotfiles/elinks/elinks.conf"
+if [[ -r "$elinks_conf" ]]; then
+    elinks_problem=0
+    line_no=0
+    while IFS= read -r line || [[ -n "$line" ]]; do
+        line_no=$((line_no + 1))
+        [[ "$line" =~ ^[[:space:]]*$ || "$line" =~ ^[[:space:]]*# ]] && continue
+        if [[ ! "$line" =~ ^set\ [A-Za-z0-9_.-]+\ =\ (\"[^\"]*\"|[0-9]+)$ ]]; then
+            falhar "elinks.conf:$line_no sintaxe inesperada: $line"
+            elinks_problem=1
+        fi
+    done < "$elinks_conf"
+
+    required_elinks=(
+        'set ui.sessions.homepage = "https://lite.duckduckgo.com/lite/"'
+        'set protocol.rewrite.enable-smart = 1'
+        'set protocol.rewrite.smart.d = "https://lite.duckduckgo.com/lite/?q=%s"'
+        'set protocol.rewrite.smart.aw = "https://wiki.archlinux.org/index.php?search=%s"'
+    )
+    for needle in "${required_elinks[@]}"; do
+        if ! grep -Fqx -- "$needle" "$elinks_conf"; then
+            falhar "elinks.conf: diretiva esperada ausente: $needle"
+            elinks_problem=1
+        fi
+    done
+    if (( elinks_problem == 0 )); then
+        ok "elinks.conf: estrutura estática e diretivas esperadas ok"
+    fi
+
+    if command -v elinks >/dev/null 2>&1; then
+        mkdir -p "$tmpdir/elinks"
+        cp -- "$elinks_conf" "$tmpdir/elinks/elinks.conf"
+        output=$(elinks -config-dir "$tmpdir/elinks" -dump about:blank 2>&1) && erc=0 || erc=$?
+        if (( erc == 0 )) && ! printf '%s\n' "$output" | grep -qiE 'parse error|syntax error|unknown option|bad value'; then
+            ok "elinks: parser aceitou a config (diretório isolado)"
+        else
+            falhar "elinks: config rejeitada: $output"
+        fi
+    else
+        pend "elinks: parser não validado (binário ausente; instale pelo manifesto)"
+    fi
+fi
+
+# --- dotctl (externo, somente leitura) -------------------------------------
+dotctl_repo=${DOTFILES_REPO:-$HOME/dotctl}
+dot_bin=""
+if [[ -d "$dotctl_repo/.git" && -x "$dotctl_repo/dot" ]]; then
+    dot_bin="$dotctl_repo/dot"
+elif [[ -d "$dotctl_repo/.git" ]] && command -v dot >/dev/null 2>&1; then
+    dot_bin=$(command -v dot)
+fi
+
+if [[ -z "$dot_bin" ]]; then
+    pend "dotctl: repositório/comando dot não encontrado em $dotctl_repo"
+elif (( EUID == 0 )); then
+    pend "dotctl: dot check deve rodar como usuário comum, não root"
+else
+    dot_out="$tmpdir/dot-check.out"
+    dot_err="$tmpdir/dot-check.err"
+    if timeout 30 "$dot_bin" check >"$dot_out" 2>"$dot_err"; then
+        ok "dotctl: dot check concluiu sem erros"
+    else
+        drc=$?
+        avisar "dotctl: dot check retornou $drc (repo externo; TFMA não altera dotctl)"
+        if [[ -s "$dot_out" ]]; then
+            printf '           stdout: %s\n' "$(tail -n 1 "$dot_out")"
+        fi
+        if [[ -s "$dot_err" ]]; then
+            printf '           stderr: %s\n' "$(tail -n 1 "$dot_err")"
+        fi
+    fi
+fi
+
+# --- resumo ----------------------------------------------------------------
+printf '\n==> Resumo: %d ok, %d pendente(s), %d aviso(s), %d falha(s)\n' \
+    "$n_ok" "$n_pend" "$n_warn" "$n_fail"
+
+if (( n_fail > 0 )); then
+    printf 'Falhas encontradas no repositório/configs; corrija antes de aplicar.\n' >&2
+    exit 1
+fi
+if (( strict && n_pend + n_warn > 0 )); then
+    printf 'Modo --strict: pendências/avisos contam como falha.\n' >&2
+    exit 1
+fi
+exit 0

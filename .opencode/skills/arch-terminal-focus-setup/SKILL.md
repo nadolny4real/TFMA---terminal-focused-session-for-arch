@@ -157,7 +157,9 @@ Implementado na branch `feat/universal-editor` do Neovim-IDE (push em `28053bd`)
 
 ### Fase 7 — Validação final
 
-`dot check` antes de qualquer `dot apply` no dotctl; `tmux source-file ~/.tmux.conf`; `kitty -c ...`; teste de imagem dentro do tmux; teste de `logout`/`shutdown` em horário seguro; confirmar que a troca de tema do desktop não afeta o Mocha da sessão. Nada disso é automático: explique o resultado ao João.
+`tests/check.sh` (item 14) automatiza a checagem leve e read-only: arquivos/manifests/scripts, comandos no PATH (ausentes = `[PENDENTE]`), `kitty +runpy load_config`, `tmux.conf` renderizado num servidor isolado (`-L tfma-check-$$`), `.desktop` resolvido + `desktop-file-validate`, parser do `elinks` em diretório isolado e `dot check` no dotctl. `--strict` transforma pendências/avisos em falha. Neste dotctl, `dot check` sai 1 por bug de `trap`/`set -u` no próprio `dotctl/dot` (a prévia é impressa): o TFMA registra como aviso e a correção pertence ao repo dotctl, não ao TFMA.
+
+Validação manual depois de instalar os pacotes: `dot check` antes de qualquer `dot apply`; `tmux source-file ~/.tmux.conf`; `kitty -c ...`; teste de imagem dentro do tmux; teste de `logout`/`shutdown` em horário seguro; confirmar que a troca de tema do desktop não afeta o Mocha da camada kitty e que o Neovim segue o `current-theme` do dotctl. Nada disso substitui o login real no SDDM — explique o resultado ao João.
 
 ## Layout padrão de janelas no tmux
 
