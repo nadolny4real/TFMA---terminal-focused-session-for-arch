@@ -17,7 +17,7 @@ Identidade visual e de uso a preservar:
 - Teclado **ABNT2** (`br`, `abnt2`, `pc105`), aplicado **somente** à sessão Terminal Focus.
 - **Nerd Fonts** em tudo que exibe ícones/glyphs (`ttf-jetbrains-mono-nerd` já é declarado pelo dotctl; não duplique).
 - Cores **24-bit** dentro e fora do tmux.
-- Barra de status **sempre visível no topo**, com workspaces, relógio centralizado, bateria, internet, Bluetooth e desligar.
+- Barra de status **sempre visível no topo**, com workspaces, relógio centralizado, bateria, internet, Bluetooth, volume, brilho e desligar — todos os módulos clicáveis (abrem `btop`/`nmtui`/`bluetui`/`pulsemixer`, menu de brilho ou desligam).
 - **Fish** como shell padrão dos painéis tmux (autossugestão inline e completação com Tab).
 - **Teclas Fn** do notebook (brilho, volume, mudo, mudo do microfone, mídia) tratadas pelo kitty via `brightnessctl`/`wpctl`/`playerctl`.
 
@@ -43,8 +43,8 @@ Projeto renomeado para **dotctl**: diretório `~/dotctl`, remote `git@github.com
 | 2 | `dotfiles/tmux/tmux.conf` versionado no TFMA e implantado em `~/.tmux.conf` com backup; `tmux-256color` + `xterm-kitty:RGB` + `allow-passthrough on`. | O tmux é território livre do dotctl; corrige true color e habilita o protocolo gráfico dentro da sessão. |
 | 3 | ABNT2 via `env XKB_DEFAULT_LAYOUT=br XKB_DEFAULT_VARIANT=abnt2 XKB_DEFAULT_MODEL=pc105` no `.desktop`; sem `localectl`, sem keyd. | A máquina está em `br/abnt2`; mudar global alteraria o Hyprland. O keyd é global e seu `apply.sh` recusa divergência. |
 | 4 | Camada `dotfiles/kitty/tfma.conf` carregada por `kitty -c <caminho>`; `include` da base do dotctl e Mocha explícito depois. | `kitty.conf`/`colors.conf` são do `dot apply`; o TFMA precisa de Mocha fixo e zero conflito. |
-| 5 | Barra no **topo**: workspaces, relógio no meio, bateria, internet, Bluetooth, desligar — via `status-format` (tmux ≥ 3.2) e `status-position top`. | Decisão do usuário (barra em cima); a barra de abas do kitty fica oculta para não duplicar. |
-| 6 | `scripts/status-battery.sh` com glob `/sys/class/power_supply/BAT*`, capacidade + estado de carga e fallback; mesmo padrão para rede/Bluetooth. | Nenhum `BATx` hardcoded; sobrevive a clone em outro hardware. |
+| 5 | Barra no **topo**: workspaces, relógio no meio, bateria, internet, Bluetooth, volume, brilho e desligar — via `status-format` (tmux ≥ 3.2) e `status-position top`. Cada módulo tem `range=user|...` clicável (`nmtui`, `bluetui`, `pulsemixer`, `btop`, menu de brilho, `shutdown --yes`). | Decisão do usuário (barra em cima); a barra de abas do kitty fica oculta para não duplicar. |
+| 6 | `scripts/status-battery.sh` com glob `/sys/class/power_supply/BAT*`, capacidade + estado de carga e fallback; mesmo padrão para rede/Bluetooth/volume/brilho. | Nenhum `BATx` hardcoded; sobrevive a clone em outro hardware. |
 | 7 | Neovim-IDE editado diretamente (branch + push) como editor universal; Java via extra `lang.java`/Mason, `obsidian.nvim` no vault `/home/nadolny/Anotacoes-com-Obsidian`, PDFs via `tdf`/`icat`. | Vontade de ter um editor único e versionado no próprio repo do editor. |
 | 8 | `Ctrl-b d` desabilitado (religado a `new-window`); comandos explícitos `logout` e `shutdown` versionados no TFMA e instalados em `/usr/local/bin`. | Detach encerra kitty/cage; o usuário quer saída previsível em qualquer terminal. |
 | 9 | Híbrido: TFMA automatiza o que é seu; AUR helper/pacotes AUR e pareamento do `whatscli` são pré-requisitos checados com aviso; serviços já `enabled` só são validados; rollback documentado. | Cumpre "tudo no TFMA" sem bagunçar o `dot` nem instalar dependências escondidas. |
@@ -93,16 +93,21 @@ yazi
 btop
 networkmanager
 pulsemixer
+fish
+brightnessctl
+wireplumber
+playerctl
 elinks
 lazygit
 jdk21-openjdk
+python-dbus-fast
 ```
 
-`lazysql` **não** entra no manifesto oficial: `pacman -Si lazysql` falha, o pacote só existe no AUR (`0.7.0-1`), e incluí-lo faria o `pacman -Syu --needed` quebrar. Vai para o bucket AUR abaixo.
+`lazysql` **não** entra no manifesto oficial: `pacman -Si lazysql` falha, o pacote só existe no AUR (`0.7.0-1`), e incluí-lo faria o `pacman -Syu --needed` quebrar. Vai para o bucket AUR abaixo. `python-dbus-fast` está no manifesto porque o `ytm-player` importa `dbus_fast` no MPRIS, mas o pacote AUR não o declarava como dependência; sem ele o app avisa que `dbus-fast`/mídia não está disponível.
 
 Compare `pacman -Qq` com o manifesto e instale **só o que falta** com `sudo pacman -Syu --needed -- <pacotes>` — é o mesmo mecanismo do `dot update` e evita surpresas em reexecuções. `scripts/install-packages.sh` pede confirmação por padrão (o `-Syu` atualiza o sistema), oferece `--check` para prévia e `--yes` para pular. `jdtls` não entra aqui: o extra `lang.java` do LazyVim instala pelo Mason.
 
-AUR: não há helper instalado nesta máquina. **Não instale às escondidas**: `packages/terminal-focus-aur.txt` declara `bluetui`, `whatscli`, `ytm-player`, `tdf` e `lazysql`, e `scripts/check-prerequisites.sh` só reporta por padrão — `--install` exige helper (`yay`/`paru`) e confirmação. `bluetooth.service`, `pipewire.socket`, `pipewire-pulse.socket` e `wireplumber.service` já estão `enabled` — só validar, nunca re-habilitar. `whatscli` exige vinculação manual pelo celular (QR); o verificador sempre lembra isso.
+AUR: não há helper instalado nesta máquina. **Não instale às escondidas**: `packages/terminal-focus-aur.txt` declara `bluetui`, `whatscli`, `ytm-player`, `tdf` e `lazysql`, e `scripts/check-prerequisites.sh` só reporta por padrão — `--install` exige helper (`yay`/`paru`) e confirmação. `bluetooth.service`, `pipewire.socket`, `pipewire-pulse.socket` e `wireplumber.service` já estão `enabled` — só validar, nunca re-habilitar. `whatscli` exige vinculação manual pelo celular (QR); o verificador sempre lembra isso. O AUR 1.1.6 (e o `whatscli-git` até `2dad103`) usa um `whatsmeow` antigo rejeitado com `err-client-outdated`; `scripts/update-whatscli.sh` (requer `go`) aplica `patches/whatscli/0001`/`0002` do PR #142 e instala um binário atualizado em `~/.local/bin/whatscli` (prioridade no PATH).
 
 ### Fase 2 — Entrada no SDDM
 
@@ -128,9 +133,10 @@ Valide fazendo logout, escolhendo "Terminal Focus" no SDDM, digitando acentos no
 - `set -g default-terminal "tmux-256color"` e `terminal-features` com `xterm-kitty:RGB` (equivalente legado: `terminal-overrides ...,Tc`) — sem isso, true color morre dentro do tmux.
 - `set -g allow-passthrough on` — necessário para `yazi`, `icat` e `tdf` desenharem imagens através do tmux.
 - `status on`, `status-interval 5`, `status-position top`, estilo Catppuccin Mocha, barra sempre visível.
-- `default-shell /usr/bin/fish`: painéis abrem fish (autossugestão inline do histórico e Tab completions). `M-1`…`M-9` dão `select-window -t :=N`; `Super+Tab`/`Super+Shift+Tab` caem em `M-Right`/`M-Left`.
-- `status-format[0]` com workspaces via `#{W:...}` à esquerda, relógio `%H:%M` centralizado via `#[align=centre]` e os módulos bateria/internet/Bluetooth/desligar à direita. `status-left`/`status-right` ficam definidos como fallback: em tmux < 3.2 a opção de array é ignorada e o relógio centralizado fica indisponível — avise. `Ctrl-b Q` chama `shutdown --yes` e `Ctrl-b L` chama `logout`, ambos protegidos por `confirm-before`.
-- `status-battery.sh` usa glob `BAT*`, faz média quando há várias baterias, escolhe o glyph por faixa, mostra bolt ao carregar e `N/A` sem bateria. `TFMA_BATTERY_ROOT` aponta para uma raiz falsa nos testes. `status-network.sh` (`nmcli`) e `status-bluetooth.sh` (`bluetoothctl`) usam `timeout` para jamais bloquear o tmux; `TFMA_NMCLI`, `TFMA_BLUETOOTHCTL` e `TFMA_STATUS_TIMEOUT` permitem testar offline. Todos são read-only e imprimem uma linha curta, porque o tmux os chama a cada `status-interval`.
+- `default-shell /usr/bin/fish`: painéis abrem fish (autossugestão inline do histórico e Tab completions). `M-1`…`M-9` chamam `scripts/tmux-switch-window.sh N`: selecionam a janela N ou criam com `new-window -t N` se não existir; `Super+Tab`/`Super+Shift+Tab` caem em `M-Right`/`M-Left`.
+- `status-format[0]` com workspaces via `#{W:...}` à esquerda, relógio `%H:%M` centralizado via `#[align=centre]` e os módulos bateria/rede/Bluetooth/volume/brilho/desligar à direita. `status-left`/`status-right` ficam definidos como fallback: em tmux < 3.2 a opção de array é ignorada e o relógio centralizado fica indisponível — avise.
+- Ranges de mouse: `range=window|#{window_index}` nas janelas e `range=user|battery|network|bluetooth|volume|brightness|shutdown` nos módulos. O binding root `MouseDown1Status if-shell -F '#{==:#{mouse_status_range},window}' { switch-client -t = } { run-shell -b '... tmux-status-click.sh range client' }` preserva o clique em janela e despacha para `scripts/tmux-status-click.sh`: popups `btop`/`nmtui`/`bluetui`/`pulsemixer`, `display-menu` de brilho (`brightnessctl set ...`) ou `shutdown --yes`. `Ctrl-b Q` chama `shutdown --yes` e `Ctrl-b L` chama `logout`, ambos protegidos por `confirm-before`.
+- `status-battery.sh` usa glob `BAT*`, faz média quando há várias baterias, escolhe o glyph por faixa, mostra bolt ao carregar e `N/A` sem bateria. `TFMA_BATTERY_ROOT` aponta para uma raiz falsa nos testes. `status-network.sh` (`nmcli`), `status-bluetooth.sh` (`bluetoothctl`), `status-volume.sh` (`wpctl get-volume`) e `status-brightness.sh` (`brightnessctl -m`) usam `timeout` para jamais bloquear o tmux; `TFMA_NMCLI`, `TFMA_BLUETOOTHCTL`, `TFMA_WPCTL`, `TFMA_BRIGHTNESSCTL` e `TFMA_STATUS_TIMEOUT` permitem testar offline. Todos são read-only e imprimem uma linha curta, porque o tmux os chama a cada `status-interval`.
 - `unbind d` / `bind d new-window`: `Ctrl-b d` encerraria o kitty e o cage, devolvendo ao SDDM sem querer.
 - `set -g update-environment` deve preservar as variáveis do kitty usadas na detecção do protocolo gráfico; validar na prática.
 
@@ -157,14 +163,15 @@ Implementado na branch `feat/universal-editor` do Neovim-IDE (push em `28053bd`)
 
 ### Fase 6 — Ferramentas restantes
 
-- **elinks** (`~/.config/elinks/elinks.conf` — o ELinks 0.20 do Arch segue XDG, não usa mais `~/.elinks/`): `dotfiles/elinks/elinks.conf` implantado com backup por `scripts/deploy-elinks.sh`; homepage `https://lite.duckduckgo.com/lite/` e smart prefixes `d` (DuckDuckGo Lite) e `aw` (Arch Wiki), usados como `d:termos` e `aw:termos` no diálogo `g`. O script confere a estrutura e, se o `elinks` estiver instalado, testa o parser com `-config-dir` isolado.
-- **nmtui/bluetui/pulsemixer/ytm-player/whatscli/lazygit/lazysql/btop/yazi**: usar direto; atalhos documentados no `README.md` raiz do TFMA. O pareamento do `whatscli` é manual: rode uma vez na sessão, escaneie o QR com o celular e deixe o processo no painel `media/docs`.
+- **elinks** (`~/.config/elinks/elinks.conf` — o ELinks 0.20 do Arch segue XDG, não usa mais `~/.elinks/`): `dotfiles/elinks/elinks.conf` implantado com backup por `scripts/deploy-elinks.sh`; homepage `https://lite.duckduckgo.com/lite/` e smart prefixes `d` (DuckDuckGo Lite) e `aw` (Arch Wiki), usados como `d:termos` e `aw:termos` no diálogo `g`. O padrão de `terminal._template_.colors` é `0` (mono, tudo branco); a config fixa `4` (true color), `document.colors.use_document_colors = 0` e a paleta Catppuccin Mocha (texto `#cdd6f4`, fundo `#1e1e2e`, link `#89b4fa`, visitado `#cba6f7` etc.), além do destaque de link ativo. O script confere a estrutura e, se o `elinks` estiver instalado, testa o parser e um dump local em true color (`#89b4fa` no link) com `-config-dir` isolado.
+- **nmtui/bluetui/pulsemixer/ytm-player/whatscli/lazygit/lazysql/btop/yazi**: usar direto; atalhos documentados no `README.md` raiz do TFMA. O pareamento do `whatscli` é manual: rode uma vez na sessão, escaneie o QR com o celular e deixe o processo no painel `media/docs`. Com o binário corrigido por `scripts/update-whatscli.sh`, o QR é exibido em área própria e sem `err-client-outdated` (validado em pty; o pareamento real depende do celular).
+- **ytm-player**: o binário é `ytm`; o MPRIS/teclas de mídia importa `dbus_fast` do pacote `python-dbus-fast` (já no manifesto). `ytm doctor --local` deve mostrar `MPRIS: available (dbus-fast OK...)`.
 
 ### Fase 7 — Validação final
 
 `scripts/setup.sh` é o script universal do TFMA (opcional aos passos manuais): orquestra pacotes oficiais, AUR via helper (se houver), `install-commands.sh`, `deploy-tmux.sh`, `deploy-kitty.sh`, `deploy-elinks.sh`, `deploy-sddm.sh` e `tests/check.sh`, com `--check` (prévia read-only), `--yes` (sem confirmações) e `--skip-aur`. É idempotente para pacotes (só faltantes) e faz backup com timestamp dos destinos existentes; nunca altera dotctl nem Neovim-IDE. Falta de helper AUR não bloqueia o restante: avisa no fim para instalar os pacotes AUR depois.
 
-`tests/check.sh` (item 14) automatiza a checagem leve e read-only: arquivos/manifests/scripts, comandos no PATH (ausentes = `[PENDENTE]`), `kitty +runpy load_config`, `tmux.conf` renderizado num servidor isolado (`-L tfma-check-$$`), `.desktop` resolvido + `desktop-file-validate`, parser do `elinks` em diretório isolado e `dot check` no dotctl. `--strict` transforma pendências/avisos em falha. Falha externa no `dot check` vira `[AVISO]` no check.sh (não `[FALHA]` do TFMA); o `dot` do dotctl foi corrigido em `e56a055` para limpar temporários no `EXIT` em vez de `trap RETURN` global.
+`tests/check.sh` (item 14) automatiza a checagem leve e read-only: arquivos/manifests/scripts, comandos no PATH (ausentes = `[PENDENTE]`), módulo `dbus_fast`, `kitty +runpy load_config`, `tmux.conf` renderizado num servidor isolado (`-L tfma-check-$$`, incluindo `tmux-switch-window.sh 5` criando a janela ausente), `.desktop` resolvido + `desktop-file-validate`, parser do `elinks` e true color/paleta Mocha em dump local e `dot check` no dotctl. `--strict` transforma pendências/avisos em falha. Falha externa no `dot check` vira `[AVISO]` no check.sh (não `[FALHA]` do TFMA); o `dot` do dotctl foi corrigido em `e56a055` para limpar temporários no `EXIT` em vez de `trap RETURN` global.
 
 Validação manual depois de instalar os pacotes: `dot check` antes de qualquer `dot apply`; `tmux source-file ~/.tmux.conf`; `kitty -c ...`; teste de imagem dentro do tmux; teste de `logout`/`shutdown` em horário seguro; confirmar que a troca de tema do desktop não afeta o Mocha da camada kitty e que o Neovim segue o `current-theme` do dotctl. Nada disso substitui o login real no SDDM — explique o resultado ao João.
 

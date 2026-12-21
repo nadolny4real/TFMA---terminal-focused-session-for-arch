@@ -2,7 +2,7 @@
 
 Sessão alternativa de **terminal puro** para o SDDM do ThinkPad E14 Gen 2: `cage` → `kitty` → `tmux`, com uma stack 100% TUI/CLI para estudar, programar em C/Java/SQLite e ler notas/PDFs sem distrações.
 
-> **Estado atual:** roadmap 1–15 concluído em código/documentação e publicado em `main` — skill revisada, manifesto/instalador de pacotes, checagem de AUR/serviços, `logout`/`shutdown`, módulos da barra, `tmux.conf`, camada kitty, entrypoint SDDM, branch universal do Neovim-IDE, `elinks.conf` + `deploy-elinks.sh`, `tests/check.sh` e o script universal `scripts/setup.sh`. Testes que dependem dos pacotes ainda ausentes (`cage`, `tmux`, `yazi`, `elinks`, AUR) ou de sessão real no SDDM continuam manuais; o checklist no fim mostra o que já foi feito.
+> **Estado atual:** roadmap 1–15 concluído e publicado em `main`, seguido das melhorias 16–20 (barra com volume/brilho e cliques, `Super+N` criando aba ausente, cores do `elinks`, `whatscli` com QR funcional e `ytm-player` com MPRIS). A sessão real no SDDM, o pareamento por QR e os plugins do Neovim-IDE continuam etapas manuais; o checklist no fim mostra o que já foi feito.
 
 Repositório:
 
@@ -23,7 +23,7 @@ Identidade a preservar em qualquer ajuste:
 - **ABNT2** (`br`, `abnt2`, `pc105`) aplicado **somente** a esta sessão, via `XKB_DEFAULT_*` no entrypoint — sem `localectl`, sem mexer no `keyd`.
 - **Nerd Fonts** nos glyphs (`ttf-jetbrains-mono-nerd` já é declarado pelo dotctl).
 - **24-bit** dentro e fora do tmux (`tmux-256color` + `xterm-kitty:RGB`).
-- Barra no **topo**, sempre visível e encostada na borda: workspaces, relógio centralizado, bateria, internet, Bluetooth e desligar. A camada kitty zera o padding (`window_padding_width 0`) e oculta as decorações para não sobrar faixa preta do cage; o `status-position top` deixa a barra em cima.
+- Barra no **topo**, sempre visível e encostada na borda: workspaces, relógio centralizado, bateria, internet, Bluetooth, volume, brilho e desligar — todos os módulos clicáveis. A camada kitty zera o padding (`window_padding_width 0`) e oculta as decorações para não sobrar faixa preta do cage; o `status-position top` deixa a barra em cima.
 - **Shell fish** nos painéis do tmux, com autossugestão inline do histórico (autocomplete) e completações com `Tab`.
 - **Teclas de função (Fn)** do notebook: brilho, volume, mudo, mudo do microfone e controles de mídia via `brightnessctl`, `wpctl` e `playerctl`.
 
@@ -47,13 +47,13 @@ O projeto antes chamado `ArchHypr_Dotfiles` foi renomeado para **dotctl**: diret
 
 - Arch Linux funcional, SDDM ativo, usuário comum com `sudo` e rede.
 - `git`, `pacman` e, para os pacotes AUR, um helper (`yay`/`paru`). **Não há helper instalado nesta máquina** — o verificador do TFMA detecta e avisa, não instala escondido.
-- Pacotes oficiais do manifesto `packages/terminal-focus.txt`: `cage`, `kitty`, `tmux`, `yazi`, `btop`, `networkmanager`, `pulsemixer`, `fish`, `brightnessctl`, `wireplumber`, `playerctl`, `elinks`, `lazygit`, `jdk21-openjdk`.
+- Pacotes oficiais do manifesto `packages/terminal-focus.txt`: `cage`, `kitty`, `tmux`, `yazi`, `btop`, `networkmanager`, `pulsemixer`, `fish`, `brightnessctl`, `wireplumber`, `playerctl`, `elinks`, `lazygit`, `jdk21-openjdk`, `python-dbus-fast` (MPRIS do `ytm-player`).
 - AUR (`packages/terminal-focus-aur.txt`): `bluetui`, `whatscli`, `ytm-player`, `tdf` **e `lazysql`** (que não está nos repos oficiais — `pacman -Si lazysql` falha). O `jdtls` **não** vem do AUR: é instalado pelo Mason através do extra `lang.java` do LazyVim.
 - `scripts/install-packages.sh --check` mostra o que falta sem instalar; a execução normal pede confirmação antes do `-Syu`.
 - `scripts/check-prerequisites.sh` reporta helper, pacotes AUR e serviços; `--install` só atua com helper presente e confirmação explícita.
 - Serviços `bluetooth.service`, `pipewire.socket`, `pipewire-pulse.socket` e `wireplumber.service` já estão `enabled` — são validados, não re-habilitados.
 
-Vinculação do `whatscli`: rode `whatscli` uma vez dentro da sessão `foco`, escaneie o QR com o WhatsApp do celular e deixe o processo no painel `media/docs`. É a única etapa que nenhum script pode fazer; o verificador lembra isso ao final.
+Vinculação do `whatscli`: rode `whatscli` uma vez dentro da sessão `foco`, escaneie o QR com o WhatsApp do celular e deixe o processo no painel `media/docs`. É a única etapa que nenhum script pode fazer; o verificador lembra isso ao final. O pacote AUR 1.1.6 usa um `whatsmeow` antigo que o WhatsApp rejeita com `err-client-outdated`; depois de instalar o AUR, rode `scripts/update-whatscli.sh` (requer `go` e acesso à rede) para compilar o TFMA com os patches de `patches/whatscli/` em `~/.local/bin/whatscli`, que tem prioridade no PATH.
 - O `keyd` é global e pertence ao dotctl; não altere `/etc/keyd/default.conf` daqui.
 
 ## Ordem de aplicação (quando a implementação estiver pronta)
@@ -78,14 +78,14 @@ Tudo roda dentro do painel tmux (layout sugerido na skill). Os atalhos abaixo s�
 
 | Ferramenta | Uso e atalhos |
 | :--- | :--- |
-| `elinks` | `elinks` abre DuckDuckGo Lite (`~/.config/elinks/elinks.conf`, implantado por `scripts/deploy-elinks.sh`). `g` abre URL; `d:termos` busca no DuckDuckGo Lite; `aw:termos` busca na Arch Wiki; `Esc` abre o menu. |
+| `elinks` | `elinks` abre DuckDuckGo Lite (`~/.config/elinks/elinks.conf`, implantado por `scripts/deploy-elinks.sh`) em true color com a paleta Catppuccin Mocha fixa (texto `#cdd6f4`, fundo `#1e1e2e`, links `#89b4fa`). `g` abre URL; `d:termos` busca no DuckDuckGo Lite; `aw:termos` busca na Arch Wiki; `Esc` abre o menu. |
 | `yazi` | Gerenciador de arquivos com preview nativo. Setas/`hjkl` navegam, `Enter` abre, `Space` marca, `q` fecha. Imagens/PDFs usam o protocolo gráfico do kitty (`allow-passthrough on` no tmux). |
 | `btop` | Monitor de CPU/RAM/rede/processos. Navegação por setas/Tab; `q` sai. |
 | `nmtui` | Wi-Fi via NetworkManager. Setas/Tab/Enter; ativar/editar perfis pelos botões da tela. |
 | `bluetui` | Bluetooth (parear/conectar). Setas/Tab/Enter; ações exibidas na tela. |
 | `pulsemixer` | Áudio. `j`/`k` (ou ↑/↓) navegam, `h`/`l` (ou ←/→) ajustam volume, `H`/`L` ±10%, `m` muta, `Space` trava canais, `Tab` trocam de modo. |
-| `ytm-player` | YouTube Music no terminal; na primeira execução faça o setup pedido na tela e depois use os controles exibidos na interface. |
-| `whatscli` | WhatsApp no terminal. **Pareamento único manual:** rode uma vez na sessão, escaneie o QR exibido com o WhatsApp do celular e deixe o processo no painel `media/docs`. Nenhum script faz isso por você. |
+| `ytm-player` | YouTube Music no terminal (`ytm`); na primeira execução faça o setup pedido na tela e depois use os controles exibidos na interface. O MPRIS/mídia usa `dbus-fast`, já declarado no manifesto. |
+| `whatscli` | WhatsApp no terminal. **Pareamento único manual:** rode uma vez na sessão, escaneie o QR exibido com o WhatsApp do celular e deixe o processo no painel `media/docs`. Nenhum script faz isso por você. Se o QR falhar com `err-client-outdated`, rode `scripts/update-whatscli.sh` e abra de novo. |
 | `lazygit` | Git visual. `?` mostra todos os atalhos; `q` sai. |
 | `lazysql` | Banco/SQL (SQLite, Postgres, MySQL). `n` cria conexão, `c`/`Enter` conecta, `Ctrl-E` abre o editor SQL, `Ctrl-S` executa alterações pendentes, `Backspace` volta às conexões, `?` ajuda, `q` sai. Para SQLite aponte a conexão para o `.db`. |
 | `tdf` | PDF no terminal via protocolo gráfico do Kitty. Para imagens avulsas: `kitty +kitten icat imagem.png`. |
@@ -100,13 +100,25 @@ As abas ficam na barra do topo (janelas do tmux). O prefixo `Ctrl-b` também fun
 | Fechar aba atual | `Ctrl+Shift+W` |
 | Aba anterior | `Ctrl+Shift+Left` / `Ctrl+Shift+Up` / `Ctrl+Shift+Tab` / `Super+Shift+Tab` |
 | Próxima aba | `Ctrl+Shift+Right` / `Ctrl+Shift+Down` / `Super+Tab` |
-| Ir para aba 1…9 | `Super+1` … `Super+9` |
+| Ir para aba 1…9 | `Super+1` … `Super+9` (cria e seleciona a aba N se ela ainda não existir) |
 | Também com prefixo | `Ctrl-b c` (nova), `Ctrl-b n`/`p` (alternar), `Ctrl-b 1`…`9` (ir para aba) |
 | Dividir painel | `Ctrl-b %` (vertical) / `Ctrl-b "` (horizontal) |
 | Navegar entre painéis | `Ctrl-b` + setas (ou `Ctrl-b o`) |
 | Recarregar config | `Ctrl-b r` |
 | Sair da sessão | `Ctrl-b L` (confirma) |
 | Desligar | `Ctrl-b Q` (confirma) |
+
+Cliques na barra do topo (cada módulo é um `range=user|...` do tmux):
+
+| Módulo | Ação ao clicar |
+| :--- | :--- |
+| Bateria | abre `btop` em popup (visão de sistema) |
+| Rede | abre `nmtui` em popup |
+| Bluetooth | abre `bluetui` em popup |
+| Volume | abre `pulsemixer` em popup |
+| Brilho | abre menu com 10%/25%/50%/75%/100% e ajuste de ±5% (`brightnessctl`) |
+| Desligar | executa `shutdown --yes` |
+| Janela na barra | seleciona a janela clicada (`range=window`, comportamento padrão do tmux) |
 
 Teclas de função do notebook (tratadas pelo kitty, funcionam mesmo dentro de TUIs):
 
@@ -167,5 +179,13 @@ Ordem de prioridade; cada item vira um commit, pushado após a validação.
 - [x] Item 13 — `dotfiles/elinks/elinks.conf` + `scripts/deploy-elinks.sh` (destino `~/.config/elinks/elinks.conf`, XDG do ELinks 0.20; validado com binário extraído 0.20.1.1 e backup em teste; instalação via pacote oficial e teste de sessão pendentes) e atalhos da stack TUI no README (inclui QR manual do `whatscli`).
 - [x] Item 14 — `tests/check.sh` (execução local após a correção do dotctl `e56a055`: 19 ok, 15 pendências de comandos/pacotes, 0 avisos, 0 falhas; ramos `tmux`/`elinks` validados com binários extraídos 3.8a/0.20.1.1; `--strict` disponível para a validação final).
 - [x] Item 15 — todos os commits seguem o padrão `tipo(escopo): descrição`, um commit por item/entrega (ex.: `feat(elinks)`, `test(check)`, `docs(readme)`).
+
+### Melhorias pós-roadmap
+
+- [x] Item 16 — barra com widgets de volume e brilho (`status-volume.sh`, `status-brightness.sh`) e todos os módulos clicáveis via ranges do tmux (`tmux-status-click.sh`).
+- [x] Item 17 — `Super+1`…`Super+9` cria a janela/aba N quando ela ainda não existe (`tmux-switch-window.sh`).
+- [x] Item 18 — `elinks` em true color com paleta Catppuccin Mocha fixa (`terminal._template_.colors = 4`, validação no dump local).
+- [x] Item 19 — `whatscli` com `whatsmeow` atualizado e QR legível via patches versionados + `scripts/update-whatscli.sh` (contorna `err-client-outdated` do AUR 1.1.6).
+- [x] Item 20 — `ytm-player` com `python-dbus-fast` no manifesto (MPRIS/mídia sem o erro de `dbus-fast` ausente).
 
 A ordem protege duas coisas: nenhum arquivo é escrito antes de seu dono estar definido, e o entrypoint do SDDM (item 11) só aparece quando tmux e kitty já estão prontos.

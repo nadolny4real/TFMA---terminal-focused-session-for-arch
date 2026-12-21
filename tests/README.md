@@ -14,11 +14,12 @@ Saída com `[OK]`, `[PENDENTE]`, `[AVISO]` e `[FALHA]`; termina com resumo. O c�
 ## O que é verificado
 
 - Arquivos obrigatórios, manifests oficiais/AUR (nomes válidos, sem duplicados, pacotes esperados, `lazysql`/`jdtls` fora do manifesto oficial) e sintaxe `bash -n`/permissão dos scripts.
-- Comandos esperados no PATH (oficiais, AUR e `logout`/`shutdown` instalados em `/usr/local/bin` ou `TFMA_BIN_DIR`); ausentes viram `[PENDENTE]`, sem instalar nada.
+- Comandos esperados no PATH (oficiais, AUR e `logout`/`shutdown` instalados em `/usr/local/bin` ou `TFMA_BIN_DIR`), incluindo `ytm`; ausentes viram `[PENDENTE]`, sem instalar nada.
+- Módulo Python `dbus_fast` (MPRIS do `ytm-player`, pacote `python-dbus-fast`); ausente vira `[PENDENTE]`.
 - Camada kitty com `kitty +runpy load_config` (confere `#1e1e2e`/`#cdd6f4` e fonte/shell), quando `kitty` existe.
-- `tmux.conf` renderizado com `__TFMA_SCRIPTS__` resolvido; se `tmux` existe, sobe um servidor isolado (`-L tfma-check-$$`) e confere `default-terminal`, `allow-passthrough` e `status-position`.
+- `tmux.conf` renderizado com `__TFMA_SCRIPTS__` resolvido, ranges de mouse (`range=user|volume`, `brightness`, `shutdown`...), binding `MouseDown1Status` e chamadas aos scripts; se `tmux` existe, sobe um servidor isolado (`-L tfma-check-$$`), confere `default-terminal`, `allow-passthrough`, `status-position`, `default-shell` e testa `tmux-switch-window.sh 5` criando a janela 5 ausente.
 - Entrypoint SDDM resolvido (caminho absoluto da camada kitty e `XKB_DEFAULT_*`) validado com `desktop-file-validate`, aceitando só o falso positivo conhecido de `DesktopNames`; avisa se `cage`/`tmux` estiverem ausentes.
-- `elinks.conf`: estrutura estática/diretivas e, se `elinks` existe, parser em diretório isolado com `-config-dir`.
+- `elinks.conf`: estrutura estática/diretivas de true color/Catppuccin Mocha e, se `elinks` existe, parser em diretório isolado com `-config-dir` + dump de um link local confirmando `#89b4fa` em true color.
 - `dot check` no dotctl (repo `~/dotctl` ou `DOTFILES_REPO`), somente leitura; falha externa/ausência do repo viram aviso/pendência, não `[FALHA]` do TFMA.
 
-Nada aqui substitui o teste real de login no SDDM, acentos e preview de imagem dentro do tmux; `tmux`/`elinks` ausentes no PATH deixam os respectivos parsers como `[PENDENTE]` até instalar os pacotes do manifesto.
+Nada aqui substitui o teste real de login no SDDM, acentos, preview de imagem dentro do tmux, cliques reais na barra e o pareamento por QR do `whatscli`; `tmux`/`elinks` ausentes no PATH deixam os respectivos parsers como `[PENDENTE]` até instalar os pacotes do manifesto. A criação de janela com `Super+N` foi validada em servidor tmux isolado e os cliques por injeção de mouse SGR; o QR do `whatscli` foi validado em pty com o binário compilado por `scripts/update-whatscli.sh`.

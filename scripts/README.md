@@ -11,9 +11,14 @@ Scripts versionados do TFMA. Cada um tem um dono e um papel claro:
 - `status-battery.sh` (item 7) — média de `/sys/class/power_supply/BAT*`, glyph por faixa, bolt ao carregar, `N/A` sem bateria; `TFMA_BATTERY_ROOT` permite testar cenários
 - `status-network.sh` (item 8) — `nmcli` via `timeout`, SSID do Wi-Fi ou `eth`/`off`
 - `status-bluetooth.sh` (item 8) — `bluetoothctl` via `timeout`, `on [N]` / `off`
+- `status-volume.sh` — volume/mudo do sink padrão via `wpctl get-volume` com `timeout`, glyph de mudo/baixo/alto e percentual; `TFMA_WPCTL` e `TFMA_STATUS_TIMEOUT` para testes
+- `status-brightness.sh` — percentual do backlight via `brightnessctl -m` com `timeout`, glyph de sol; `TFMA_BRIGHTNESSCTL` e `TFMA_STATUS_TIMEOUT` para testes
+- `tmux-switch-window.sh` — usado por `M-1`…`M-9` (`Super+1`…`Super+9`): seleciona a janela N ou cria com `new-window -t N` se ainda não existir; valida 1–9 e aceita `TFMA_TMUX_SOCKET`/`TFMA_TMUX_BIN` para testes isolados
+- `tmux-status-click.sh` — recebe `mouse_status_range` e `client_name` do binding `MouseDown1Status`: abre `nmtui`, `bluetui`, `pulsemixer` ou `btop` em `display-popup`, abre menu de brilho (`display-menu`) ou chama `shutdown --yes`
 - `deploy-tmux.sh` (item 9) — troca `__TFMA_SCRIPTS__` pelo caminho absoluto, valida com servidor tmux isolado (`-L tfma-check`) e instala com backup
 - `deploy-kitty.sh` (item 10) — valida a camada com `kitty +runpy load_config`, confirma o Mocha e imprime o comando de lançamento
 - `deploy-sddm.sh` (item 11) — troca `__TFMA_KITTY_CONFIG__` pelo caminho absoluto, valida o `.desktop` com `desktop-file-validate` (ignorando só o falso positivo de `DesktopNames`), avisa binários ausentes e instala com backup
-- `deploy-elinks.sh` (item 13) — implanta `~/.config/elinks/elinks.conf` (XDG do ELinks 0.20) com backup; valida a estrutura e, se `elinks` existir, testa o parser num diretório isolado (`-config-dir`)
+- `deploy-elinks.sh` (item 13) — implanta `~/.config/elinks/elinks.conf` (XDG do ELinks 0.20) com backup; valida a estrutura e, se `elinks` existir, testa o parser e o true color/paleta Mocha com um link local em diretório isolado (`-config-dir`)
+- `update-whatscli.sh` — clona o upstream no commit fixo `2dad103`, aplica os patches de `patches/whatscli/` (whatsmeow atualizado + QR melhorado), compila com Go e instala em `~/.local/bin/whatscli`; `TFMA_INSTALL_DIR`, `TFMA_WHATSCLI_REPO` e `TFMA_WHATSCLI_COMMIT` permitem testar sem tocar no binário real
 
-Scripts de status devem ser **read-only**, não bloquear e imprimir uma linha curta com glyphs da Nerd Font já instalada. Nenhum script altera arquivos do dotctl.
+Scripts de status devem ser **read-only**, não bloquear e imprimir uma linha curta com glyphs da Nerd Font já instalada (os de volume e brilho usam `timeout`). Nenhum script altera arquivos do dotctl. Os patches do `whatscli` ficam versionados em `patches/whatscli/` com a proveniência documentada no README de lá.
