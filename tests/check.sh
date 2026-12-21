@@ -287,7 +287,7 @@ if [[ -r "$tmux_conf" ]]; then
         'xterm-kitty:RGB' \
         'set -g allow-passthrough on' \
         'set -g status on' \
-        'set -g status-position bottom' \
+        'set -g status-position top' \
         'unbind d' \
         'bind d new-window' \
         'bind -n M-t new-window' \
@@ -309,7 +309,7 @@ if [[ -r "$tmux_conf" ]]; then
             term=$(tmux -L "$tmux_socket" show-options -gv default-terminal 2>/dev/null || true)
             passthrough=$(tmux -L "$tmux_socket" show-options -gv allow-passthrough 2>/dev/null || true)
             status_pos=$(tmux -L "$tmux_socket" show-options -gv status-position 2>/dev/null || true)
-            if [[ "$term" == "tmux-256color" && "$passthrough" == "on" && "$status_pos" == "bottom" ]]; then
+            if [[ "$term" == "tmux-256color" && "$passthrough" == "on" && "$status_pos" == "top" ]]; then
                 ok "tmux: config aceita (default-terminal=$term, allow-passthrough=$passthrough, status-position=$status_pos)"
             else
                 falhar "tmux: opções efetivas inesperadas (default-terminal=$term, allow-passthrough=$passthrough, status-position=$status_pos)"
