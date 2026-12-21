@@ -23,7 +23,9 @@ Identidade a preservar em qualquer ajuste:
 - **ABNT2** (`br`, `abnt2`, `pc105`) aplicado **somente** a esta sessão, via `XKB_DEFAULT_*` no entrypoint — sem `localectl`, sem mexer no `keyd`.
 - **Nerd Fonts** nos glyphs (`ttf-jetbrains-mono-nerd` já é declarado pelo dotctl).
 - **24-bit** dentro e fora do tmux (`tmux-256color` + `xterm-kitty:RGB`).
-- Barra no **rodapé**, sempre visível e encostada na borda: workspaces, relógio centralizado, bateria, internet, Bluetooth e desligar. A camada kitty zera o padding (`window_padding_width 0`) para não sobrar faixa preta abaixo da barra.
+- Barra no **topo**, sempre visível e encostada na borda: workspaces, relógio centralizado, bateria, internet, Bluetooth e desligar. A camada kitty zera o padding (`window_padding_width 0`) e oculta as decorações para não sobrar faixa preta do cage; o `status-position top` deixa a barra em cima.
+- **Shell fish** nos painéis do tmux, com autossugestão inline do histórico (autocomplete) e completações com `Tab`.
+- **Teclas de função (Fn)** do notebook: brilho, volume, mudo, mudo do microfone e controles de mídia via `brightnessctl`, `wpctl` e `playerctl`.
 
 Todas as decisões e o porquê de cada uma estão na skill: `.opencode/skills/arch-terminal-focus-setup/SKILL.md`. Use-a antes de alterar qualquer config.
 
@@ -45,7 +47,7 @@ O projeto antes chamado `ArchHypr_Dotfiles` foi renomeado para **dotctl**: diret
 
 - Arch Linux funcional, SDDM ativo, usuário comum com `sudo` e rede.
 - `git`, `pacman` e, para os pacotes AUR, um helper (`yay`/`paru`). **Não há helper instalado nesta máquina** — o verificador do TFMA detecta e avisa, não instala escondido.
-- Pacotes oficiais do manifesto `packages/terminal-focus.txt`: `cage`, `kitty`, `tmux`, `yazi`, `btop`, `networkmanager`, `pulsemixer`, `elinks`, `lazygit`, `jdk21-openjdk`.
+- Pacotes oficiais do manifesto `packages/terminal-focus.txt`: `cage`, `kitty`, `tmux`, `yazi`, `btop`, `networkmanager`, `pulsemixer`, `fish`, `brightnessctl`, `wireplumber`, `playerctl`, `elinks`, `lazygit`, `jdk21-openjdk`.
 - AUR (`packages/terminal-focus-aur.txt`): `bluetui`, `whatscli`, `ytm-player`, `tdf` **e `lazysql`** (que não está nos repos oficiais — `pacman -Si lazysql` falha). O `jdtls` **não** vem do AUR: é instalado pelo Mason através do extra `lang.java` do LazyVim.
 - `scripts/install-packages.sh --check` mostra o que falta sem instalar; a execução normal pede confirmação antes do `-Syu`.
 - `scripts/check-prerequisites.sh` reporta helper, pacotes AUR e serviços; `--install` só atua com helper presente e confirmação explícita.
@@ -67,7 +69,7 @@ Vinculação do `whatscli`: rode `whatscli` uma vez dentro da sessão `foco`, es
    ```
 
    Ele executa `install-packages.sh`, `check-prerequisites.sh`, `install-commands.sh`, `deploy-tmux.sh`, `deploy-kitty.sh`, `deploy-elinks.sh`, `deploy-sddm.sh` e `tests/check.sh`. Se precisar rodar uma etapa isolada, os scripts versionados continuam disponíveis individualmente. Os scripts de `deploy-*` fazem backup do destino e validam o que puderem sem sessão gráfica.
-4. Faça logout, escolha **Terminal Focus** no menu do SDDM e valide: acentos funcionando, barra no rodapé, preview de imagem do `yazi`/`icat` dentro do tmux.
+4. Faça logout, escolha **Terminal Focus** no menu do SDDM e valide: acentos funcionando, barra no topo, Fn (brilho/volume), Super+Tab/Super+1…9, autocomplete no fish e preview de imagem do `yazi`/`icat` dentro do tmux.
 5. No Neovim-IDE: branch `feat/universal-editor` com Java, `obsidian.nvim` e tema seguindo o `current-theme` do dotctl; push aberto para revisão — preservando o diff local de `lua/plugins/code_runner.lua`.
 
 ## Ferramentas da stack — atalhos essenciais
@@ -90,14 +92,15 @@ Tudo roda dentro do painel tmux (layout sugerido na skill). Os atalhos abaixo s�
 
 ## Atalhos do tmux
 
-As abas ficam na barra do rodapé (janelas do tmux). O prefixo `Ctrl-b` também funciona, mas os atalhos principais são estilo navegador:
+As abas ficam na barra do topo (janelas do tmux). O prefixo `Ctrl-b` também funciona, mas os atalhos principais são estilo navegador:
 
 | Ação | Tecla |
 | :--- | :--- |
 | Nova aba | `Ctrl+Shift+T` |
 | Fechar aba atual | `Ctrl+Shift+W` |
-| Aba anterior | `Ctrl+Shift+Left` / `Ctrl+Shift+Up` / `Ctrl+Shift+Tab` |
-| Próxima aba | `Ctrl+Shift+Right` / `Ctrl+Shift+Down` |
+| Aba anterior | `Ctrl+Shift+Left` / `Ctrl+Shift+Up` / `Ctrl+Shift+Tab` / `Super+Shift+Tab` |
+| Próxima aba | `Ctrl+Shift+Right` / `Ctrl+Shift+Down` / `Super+Tab` |
+| Ir para aba 1…9 | `Super+1` … `Super+9` |
 | Também com prefixo | `Ctrl-b c` (nova), `Ctrl-b n`/`p` (alternar), `Ctrl-b 1`…`9` (ir para aba) |
 | Dividir painel | `Ctrl-b %` (vertical) / `Ctrl-b "` (horizontal) |
 | Navegar entre painéis | `Ctrl-b` + setas (ou `Ctrl-b o`) |
@@ -105,7 +108,18 @@ As abas ficam na barra do rodapé (janelas do tmux). O prefixo `Ctrl-b` também 
 | Sair da sessão | `Ctrl-b L` (confirma) |
 | Desligar | `Ctrl-b Q` (confirma) |
 
-O kitty traduz `Ctrl+Shift+*` para `Alt+*` e o tmux captura no root: assim funciona mesmo com o foco dentro de outra TUI. A barra de abas do kitty fica oculta (`tab_bar_style hidden`, `tab_bar_min_tabs 2`, margens zeradas), porque as abas são as janelas do tmux, e `hide_window_decorations yes` desliga a barra de título client-side que o cage forçava (ela reservava 38 px e deixava a faixa preta embaixo da barra do tmux). Essas duas mudanças de geometria só valem em um **novo processo kitty**: rode `sudo scripts/deploy-sddm.sh` e faça `logout`/login para aplicar ABNT2 e a barra no rodapé. `Ctrl-b d` era o detach padrão; aqui foi religado a `new-window` porque detach encerraria `kitty`/`cage` e voltaria ao SDDM. Fechar a última aba com `Ctrl+Shift+W` é protegido (mostra aviso em vez de derrubar a sessão); para encerrar de fato use `exit` no shell.
+Teclas de função do notebook (tratadas pelo kitty, funcionam mesmo dentro de TUIs):
+
+| Ação | Tecla |
+| :--- | :--- |
+| Brilho −/+ | `Fn` + tecla de brilho (XF86MonBrightnessDown/Up) — `brightnessctl` em passos de 5% |
+| Volume −/+ | `Fn` + tecla de volume (XF86AudioLowerVolume/RaiseVolume) — `wpctl` em passos de 5% |
+| Mudo / mudo do microfone | `Fn` + mute (XF86AudioMute / XF86AudioMicMute) |
+| Mídia | play/pause, próxima, anterior e parar (`playerctl`) |
+
+O kitty traduz `Ctrl+Shift+*` e `Super+*` para `Alt+*` e o tmux captura no root: assim funciona mesmo com o foco dentro de outra TUI. A barra de abas do kitty fica oculta (`tab_bar_style hidden`, `tab_bar_min_tabs 2`, margens zeradas), porque as abas são as janelas do tmux, e `hide_window_decorations yes` desliga a barra de título client-side que o cage forçava (ela reservava 38 px e deixava a faixa preta abaixo da barra do tmux). Essas duas mudanças de geometria só valem em um **novo processo kitty**: rode `sudo scripts/deploy-sddm.sh` e faça `logout`/login para aplicar ABNT2 e a barra no topo. `Ctrl-b d` era o detach padrão; aqui foi religado a `new-window` porque detach encerraria `kitty`/`cage` e voltaria ao SDDM. Fechar a última aba com `Ctrl+Shift+W` é protegido (mostra aviso em vez de derrubar a sessão); para encerrar de fato use `exit` no shell.
+
+Autocomplete: o tmux usa `default-shell /usr/bin/fish`, então toda aba/painel novo abre fish. Enquanto digita, o histórico aparece em cinza (seta `→` aceita a sugestão) e `Tab` completa comandos, caminhos e opções. A aba antiga que já estava aberta em bash só passa para fish depois de `exit` nela ou de um novo login/trocar de aba (`Ctrl+Shift+T`).
 
 ## Sair ou desligar
 

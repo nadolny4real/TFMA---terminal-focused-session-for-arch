@@ -17,7 +17,9 @@ Identidade visual e de uso a preservar:
 - Teclado **ABNT2** (`br`, `abnt2`, `pc105`), aplicado **somente** à sessão Terminal Focus.
 - **Nerd Fonts** em tudo que exibe ícones/glyphs (`ttf-jetbrains-mono-nerd` já é declarado pelo dotctl; não duplique).
 - Cores **24-bit** dentro e fora do tmux.
-- Barra de status **sempre visível no rodapé**, com workspaces, relógio centralizado, bateria, internet, Bluetooth e desligar.
+- Barra de status **sempre visível no topo**, com workspaces, relógio centralizado, bateria, internet, Bluetooth e desligar.
+- **Fish** como shell padrão dos painéis tmux (autossugestão inline e completação com Tab).
+- **Teclas Fn** do notebook (brilho, volume, mudo, mudo do microfone, mídia) tratadas pelo kitty via `brightnessctl`/`wpctl`/`playerctl`.
 
 ## Como ajudar
 
@@ -41,7 +43,7 @@ Projeto renomeado para **dotctl**: diretório `~/dotctl`, remote `git@github.com
 | 2 | `dotfiles/tmux/tmux.conf` versionado no TFMA e implantado em `~/.tmux.conf` com backup; `tmux-256color` + `xterm-kitty:RGB` + `allow-passthrough on`. | O tmux é território livre do dotctl; corrige true color e habilita o protocolo gráfico dentro da sessão. |
 | 3 | ABNT2 via `env XKB_DEFAULT_LAYOUT=br XKB_DEFAULT_VARIANT=abnt2 XKB_DEFAULT_MODEL=pc105` no `.desktop`; sem `localectl`, sem keyd. | A máquina está em `br/abnt2`; mudar global alteraria o Hyprland. O keyd é global e seu `apply.sh` recusa divergência. |
 | 4 | Camada `dotfiles/kitty/tfma.conf` carregada por `kitty -c <caminho>`; `include` da base do dotctl e Mocha explícito depois. | `kitty.conf`/`colors.conf` são do `dot apply`; o TFMA precisa de Mocha fixo e zero conflito. |
-| 5 | Barra no **rodapé**: workspaces, relógio no meio, bateria, internet, Bluetooth, desligar — via `status-format` (tmux ≥ 3.2). | Evita empilhar com a barra de abas do kitty (que está sempre no topo). |
+| 5 | Barra no **topo**: workspaces, relógio no meio, bateria, internet, Bluetooth, desligar — via `status-format` (tmux ≥ 3.2) e `status-position top`. | Decisão do usuário (barra em cima); a barra de abas do kitty fica oculta para não duplicar. |
 | 6 | `scripts/status-battery.sh` com glob `/sys/class/power_supply/BAT*`, capacidade + estado de carga e fallback; mesmo padrão para rede/Bluetooth. | Nenhum `BATx` hardcoded; sobrevive a clone em outro hardware. |
 | 7 | Neovim-IDE editado diretamente (branch + push) como editor universal; Java via extra `lang.java`/Mason, `obsidian.nvim` no vault `/home/nadolny/Anotacoes-com-Obsidian`, PDFs via `tdf`/`icat`. | Vontade de ter um editor único e versionado no próprio repo do editor. |
 | 8 | `Ctrl-b d` desabilitado (religado a `new-window`); comandos explícitos `logout` e `shutdown` versionados no TFMA e instalados em `/usr/local/bin`. | Detach encerra kitty/cage; o usuário quer saída previsível em qualquer terminal. |
@@ -54,7 +56,7 @@ Projeto renomeado para **dotctl**: diretório `~/dotctl`, remote `git@github.com
 | Display Manager | `sddm` | Já instalado; mantenha ativo no boot |
 | Compositor kiosk | `cage` | Isola a sessão numa janela única |
 | Terminal | `kitty` | GPU, Kitty Graphics Protocol; camada de config do TFMA via `-c` |
-| Multiplexador / barra | `tmux` | Substitui a Waybar; barra no rodapé e gerencia janelas/painéis |
+| Multiplexador / barra | `tmux` | Substitui a Waybar; barra no topo e gerencia janelas/painéis |
 | Editor e notas | Neovim-IDE (LazyVim) | Universal: C, Java (`jdtls` via Mason), Markdown/`obsidian.nvim`, PDFs |
 | Gerenciador de arquivos | `yazi` | Preview de imagens nativo via Kitty |
 | Monitoramento | `btop` | CPU, RAM, rede e processos |
@@ -125,7 +127,8 @@ Valide fazendo logout, escolhendo "Terminal Focus" no SDDM, digitando acentos no
 
 - `set -g default-terminal "tmux-256color"` e `terminal-features` com `xterm-kitty:RGB` (equivalente legado: `terminal-overrides ...,Tc`) — sem isso, true color morre dentro do tmux.
 - `set -g allow-passthrough on` — necessário para `yazi`, `icat` e `tdf` desenharem imagens através do tmux.
-- `status on`, `status-interval 5`, `status-position bottom`, estilo Catppuccin Mocha, barra sempre visível.
+- `status on`, `status-interval 5`, `status-position top`, estilo Catppuccin Mocha, barra sempre visível.
+- `default-shell /usr/bin/fish`: painéis abrem fish (autossugestão inline do histórico e Tab completions). `M-1`…`M-9` dão `select-window -t :=N`; `Super+Tab`/`Super+Shift+Tab` caem em `M-Right`/`M-Left`.
 - `status-format[0]` com workspaces via `#{W:...}` à esquerda, relógio `%H:%M` centralizado via `#[align=centre]` e os módulos bateria/internet/Bluetooth/desligar à direita. `status-left`/`status-right` ficam definidos como fallback: em tmux < 3.2 a opção de array é ignorada e o relógio centralizado fica indisponível — avise. `Ctrl-b Q` chama `shutdown --yes` e `Ctrl-b L` chama `logout`, ambos protegidos por `confirm-before`.
 - `status-battery.sh` usa glob `BAT*`, faz média quando há várias baterias, escolhe o glyph por faixa, mostra bolt ao carregar e `N/A` sem bateria. `TFMA_BATTERY_ROOT` aponta para uma raiz falsa nos testes. `status-network.sh` (`nmcli`) e `status-bluetooth.sh` (`bluetoothctl`) usam `timeout` para jamais bloquear o tmux; `TFMA_NMCLI`, `TFMA_BLUETOOTHCTL` e `TFMA_STATUS_TIMEOUT` permitem testar offline. Todos são read-only e imprimem uma linha curta, porque o tmux os chama a cada `status-interval`.
 - `unbind d` / `bind d new-window`: `Ctrl-b d` encerraria o kitty e o cage, devolvendo ao SDDM sem querer.
@@ -137,7 +140,9 @@ Saída explícita: `scripts/shutdown` e `scripts/logout` versionados e instalado
 
 `dotfiles/kitty/tfma.conf` versionado, carregado por `kitty -c`. Começa com `include ~/.config/kitty/kitty.conf` para herdar `JetBrainsMono Nerd Font`, `shell /usr/bin/fish` e `confirm_os_window_close 0`; depois sobrescreve `window_padding_width 0` (a sessão kiosk não usa o padding 12/14 px do desktop), `hide_window_decorations yes` (sem isso o cage força CSD e o kitty reserva 38 px de barra de título, deixando a faixa preta embaixo), `tab_bar_style hidden` + `tab_bar_min_tabs 2` + margens `0` (esconde a barra de abas do kitty; as abas são as janelas do tmux) e os mapeamentos `ctrl+shift+t/w/tab/setas` via `send_key alt+...`, que o `tmux.conf` captura no root (`M-t`, `M-w` com guarda na última janela, `M-Left`, `M-Right`, `M-Up`, `M-Down`) para criar/fechar/alternar janelas. Também fixa a paleta Mocha explícita (base `1e1e2e`, texto `cdd6f4`, etc.). Nunca escrever em `kitty.conf`/`colors.conf`: o `dot apply` e o `theme.sh` são os donos. `scripts/deploy-kitty.sh` não copia nada — valida a camada e imprime o comando de lançamento. O `kitten __watch_conf__` do kitty recarrega a camada automaticamente ao salvar `tfma.conf`, mas `hide_window_decorations` só vale em processo kitty novo (relogin).
 
-Validação automática já usada: `kitty +runpy` com `load_config` confirmou Mocha, fonte, shell e `window_padding_width` zerado; a árvore `keyboard_modes[''].keymap` confirma os `send_key alt+...`; em `cage` headless com `grim`, a grade ocupa 32 linhas (client tmux 32x128) e o rodapé termina em `(24,24,37)` sem faixa preta do cage. O teste visual (`kitty +kitten icat <imagem>` e preview do yazi) precisa de uma sessão real: sem `/dev/tty` o icat falha com "Failed to open controlling terminal", o que **não** indica problema de config.
+Teclas Fn do ThinkPad: XF86MonBrightnessUp/Down → `brightnessctl set 5%±`; XF86AudioLowerVolume/RaiseVolume/Mute → `wpctl` no sink padrão; XF86AudioMicMute → mute do source; XF86AudioPlay/Pause/Stop/Next/Prev → `playerctl`. Usam `map XF86... launch --type=background /usr/bin/...`, porque o cage não tem daemon de mídia. `Super+Tab`/`Super+Shift+Tab`/`Super+1..9` são convertidos para `Alt+...` e capturados no root do tmux.
+
+Validação automática já usada: `kitty +runpy` com `load_config` confirmou Mocha, fonte, shell e `window_padding_width` zerado; a árvore `keyboard_modes[''].keymap` confirma os `send_key alt+...` e os `launch` de brilho/volume/mídia; em `cage` headless com `grim`, a grade preenche a tela toda em `(24,24,37)` sem faixa preta do cage, com a barra no topo. O teste visual (`kitty +kitten icat <imagem>` e preview do yazi) precisa de uma sessão real: sem `/dev/tty` o icat falha com "Failed to open controlling terminal", o que **não** indica problema de config.
 
 ### Fase 5 — Neovim-IDE como editor universal
 
