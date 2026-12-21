@@ -246,6 +246,21 @@ if [[ -r "$kitty_conf" ]]; then
         else
             falhar "kitty rejeitou dotfiles/kitty/tfma.conf: $result"
         fi
+        kitty_static_problem=0
+        for needle in \
+            'window_padding_width 0' \
+            'tab_bar_min_tabs 2' \
+            'map ctrl+shift+t send_key alt+t' \
+            'map ctrl+shift+w send_key alt+w' \
+            'map ctrl+shift+tab send_key alt+left' \
+            'map ctrl+shift+left send_key alt+left' \
+            'map ctrl+shift+right send_key alt+right'; do
+            if ! grep -Fq -- "$needle" "$kitty_conf"; then
+                falhar "kitty tfma.conf: falta diretiva esperada: $needle"
+                kitty_static_problem=1
+            fi
+        done
+        (( kitty_static_problem == 0 )) && ok "kitty tfma.conf: sem padding, sem barra de abas do kitty e atalhos Ctrl+Shift mapeados"
     else
         pend "kitty: binário ausente; camada não validada"
     fi
@@ -271,6 +286,10 @@ if [[ -r "$tmux_conf" ]]; then
         'set -g status-position bottom' \
         'unbind d' \
         'bind d new-window' \
+        'bind -n M-t new-window' \
+        'bind -n M-w if-shell -F' \
+        'bind -n M-Left previous-window' \
+        'bind -n M-Right next-window' \
         'status-format[0]'; do
         if ! grep -Fq -- "$needle" "$tmpdir/tmux.conf"; then
             falhar "tmux.conf: falta diretiva esperada: $needle"

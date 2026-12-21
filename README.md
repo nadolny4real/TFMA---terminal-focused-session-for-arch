@@ -90,21 +90,22 @@ Tudo roda dentro do painel tmux (layout sugerido na skill). Os atalhos abaixo s�
 
 ## Atalhos do tmux
 
-O prefixo é `Ctrl-b` (pressione e solte, depois a tecla):
+As abas ficam na barra do rodapé (janelas do tmux). O prefixo `Ctrl-b` também funciona, mas os atalhos principais são estilo navegador:
 
 | Ação | Tecla |
 | :--- | :--- |
-| Nova aba (window) | `Ctrl-b c` ou `Ctrl-b d` |
-| Próxima/anterior | `Ctrl-b n` / `Ctrl-b p` |
-| Ir para a aba N | `Ctrl-b 1` … `Ctrl-b 9` |
-| Dividir painel (vertical) | `Ctrl-b %` |
-| Dividir painel (horizontal) | `Ctrl-b "` |
+| Nova aba | `Ctrl+Shift+T` |
+| Fechar aba atual | `Ctrl+Shift+W` |
+| Aba anterior | `Ctrl+Shift+Left` / `Ctrl+Shift+Up` / `Ctrl+Shift+Tab` |
+| Próxima aba | `Ctrl+Shift+Right` / `Ctrl+Shift+Down` |
+| Também com prefixo | `Ctrl-b c` (nova), `Ctrl-b n`/`p` (alternar), `Ctrl-b 1`…`9` (ir para aba) |
+| Dividir painel | `Ctrl-b %` (vertical) / `Ctrl-b "` (horizontal) |
 | Navegar entre painéis | `Ctrl-b` + setas (ou `Ctrl-b o`) |
 | Recarregar config | `Ctrl-b r` |
 | Sair da sessão | `Ctrl-b L` (confirma) |
 | Desligar | `Ctrl-b Q` (confirma) |
 
-`Ctrl-b d` era o detach padrão; aqui ele foi religado a `new-window` porque detach encerraria `kitty`/`cage` e voltaria ao SDDM. Para fechar uma aba, use `exit` no shell dela.
+O kitty traduz `Ctrl+Shift+*` para `Alt+*` e o tmux captura no root: assim funciona mesmo com o foco dentro de outra TUI. A barra de abas do kitty fica oculta (`tab_bar_min_tabs 2`), porque as abas são as janelas do tmux. `Ctrl-b d` era o detach padrão; aqui foi religado a `new-window` porque detach encerraria `kitty`/`cage` e voltaria ao SDDM. Fechar a última aba com `Ctrl+Shift+W` é protegido (mostra aviso em vez de derrubar a sessão); para encerrar de fato use `exit` no shell.
 
 ## Sair ou desligar
 
