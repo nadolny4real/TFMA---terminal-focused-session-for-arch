@@ -19,7 +19,7 @@ Cada ferramenta substitui uma distração específica: `ytm-player` no lugar do 
 
 Identidade a preservar em qualquer ajuste:
 
-- **Catppuccin Mocha** fixo, mesmo que o tema do desktop principal mude.
+- **Catppuccin Mocha** fixo na camada kitty/tmux, mesmo que o tema do desktop mude; o Neovim-IDE segue o `current-theme` do dotctl (exceção deliberada, com `TFMA_NVIM_THEME` para forçar Mocha).
 - **US-International** (`pc105`, `intl`) aplicado **somente** a esta sessão, via `XKB_DEFAULT_*` no entrypoint — sem `localectl`, sem mexer no `keyd`.
 - **Nerd Fonts** nos glyphs (`ttf-jetbrains-mono-nerd` já é declarado pelo dotctl).
 - **24-bit** dentro e fora do tmux (`tmux-256color` + `xterm-kitty:RGB`).
@@ -104,7 +104,7 @@ Ordem de prioridade; cada item vira um commit, pushado após a validação.
 - [x] Item 9 — `dotfiles/tmux/tmux.conf` + `deploy-tmux.sh` (validação com tmux pendente: pacote ainda não instalado).
 - [x] Item 10 — `dotfiles/kitty/tfma.conf` + `deploy-kitty.sh` (Mocha efetivo validado; teste visual de `icat`/yazi dentro do tmux pendente).
 - [x] Item 11 — `dotfiles/sddm/terminal-focus.desktop` + `deploy-sddm.sh` (deploy em dir temporário validado; teste real no SDDM pendente: `cage`/`tmux` não instalados).
-- [ ] Item 12 — branch no Neovim-IDE (editor universal), com push.
+- [x] Item 12 — branch `feat/universal-editor` no Neovim-IDE com push (Java, `obsidian.nvim`, ponte de tema dotctl; validação estática/headless ok; `:Lazy`/`:Mason`/`:checkhealth` e testes visuais pendentes).
 - [ ] Item 13 — `dotfiles/elinks/elinks.conf` e notas da stack TUI.
 - [ ] Item 14 — `tests/check.sh` e validação final.
 - [ ] Item 15 — commits incrementais com mensagens `tipo(escopo): descrição`.

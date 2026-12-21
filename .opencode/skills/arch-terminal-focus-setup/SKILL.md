@@ -13,7 +13,7 @@ João já tem Arch Linux instalado e funcionando com SDDM num Lenovo ThinkPad E1
 O objetivo é uma sessão chamada **Terminal Focus**: isolada do desktop gráfico completo, 100% TUI/CLI, pensada para estudar, programar em C/Java/SQLite e aprender o ecossistema de terminal sem distrações (YouTube, redes sociais, jogos). Cada ferramenta substitui uma distração específica — `ytm-player` no lugar do YouTube, `whatscli` no lugar do app/web do WhatsApp, `elinks` no lugar de um navegador completo — então, ao sugerir qualquer coisa nova, mantenha essa lógica: um app de terminal que cobre uma necessidade, sem abrir janela gráfica fora da sessão.
 
 Identidade visual e de uso a preservar:
-- **Catppuccin Mocha** fixo em toda ferramenta que suportar temas — não dependente do seletor de tema do desktop.
+- **Catppuccin Mocha** fixo na camada kitty/sessão — não dependente do seletor de tema do desktop. Exceção deliberada: o Neovim-IDE segue o tema do dotctl (`current-theme`); `TFMA_NVIM_THEME` força Mocha quando preciso.
 - Teclado **US-International** (`pc105`, `intl`), aplicado **somente** à sessão Terminal Focus.
 - **Nerd Fonts** em tudo que exibe ícones/glyphs (`ttf-jetbrains-mono-nerd` já é declarado pelo dotctl; não duplique).
 - Cores **24-bit** dentro e fora do tmux.
@@ -141,14 +141,14 @@ Validação automática já usada: `kitty +runpy 'from kitty.config import load_
 
 ### Fase 5 — Neovim-IDE como editor universal
 
-Editar o repo em branch nova (push para revisão), mantendo o diff local de `code_runner.lua`. Mudanças:
+Implementado na branch `feat/universal-editor` do Neovim-IDE (push em `28053bd`), preservando o diff local de `code_runner.lua` como primeiro commit (`263ae92`). Mudanças:
 
-- Habilitar o extra `lazyvim.plugins.extras.lang.java` em `lazyvim.json`; o `jdtls` vem do Mason, coerente com a Fase 1.
-- Adicionar `obsidianmd/obsidian.nvim` apontando para `/home/nadolny/Anotacoes-com-Obsidian` (preferir valor configurável por ambiente para clones em outra máquina).
-- Garantir tema Catppuccin Mocha no LazyVim.
-- Manter C/C++ e o fluxo CMake existente; java já tem atalho de compilação/execução no `code_runner`.
+- Extra `lazyvim.plugins.extras.lang.java` em `lazyvim.json`; `jdtls`, `java-debug-adapter` e `java-test` vêm do Mason, coerente com a Fase 1.
+- `obsidian-nvim/obsidian.nvim` em `lua/plugins/obsidian.lua`, apontando para `/home/nadolny/Anotacoes-com-Obsidian`, configurável por `TFMA_OBSIDIAN_VAULT` (o repo correto é `obsidian-nvim/obsidian.nvim`, não `obsidianmd`).
+- Tema: em vez de Mocha fixo, o Neovim segue o tema do dotctl (`~/.config/hypr/current-theme`) via `lua/plugins/dotctl-theme.lua`: `catppuccin` → `catppuccin-mocha`, `gruvbox` → `gruvbox`, `nord` → `nordfox`, `solitude` → `ashen`, fallback `catppuccin-mocha`; reaplica em `FocusGained`/`VimResume`/`LazyReload` (com `vim.schedule`, porque autocmds não são aninhados e o `ColorSchemePre` do lazy precisa rodar). `TFMA_NVIM_THEME` força outro colorscheme. O Mocha fixo fica na camada kitty (Fase 4).
+- Manter C/C++ e o fluxo CMake existente; java já tem atalho de compilação/execução no `code_runner`, que agora também executa projetos com `Makefile` (`make` → `make run` ou `./programa`).
 - PDFs e imagens: usar `tdf`/`kitty +kitten icat` a partir do terminal, sem plugin gráfico.
-- Validar com `:Lazy`, `:Mason`, `:checkhealth`, abrir um `.java` (LSP conectado), uma nota do vault e um `.db` no `lazysql`.
+- Automatizado: `luac -p` e `nvim --headless` numa cópia da config com `install.missing = false` (valida tema inicial, troca dinâmica dos 4 temas, override, fallback, specs de Java/obsidian e vault; `lazy-lock.json` inalterado). Manual: `:Lazy`, `:Mason` (instalar `jdtls`/`java-debug-adapter`/`java-test`), `:checkhealth` (não conclui em headless), abrir um `.java` (LSP conectado), uma nota do vault e um `.db` no `lazysql`.
 
 ### Fase 6 — Ferramentas restantes
 
