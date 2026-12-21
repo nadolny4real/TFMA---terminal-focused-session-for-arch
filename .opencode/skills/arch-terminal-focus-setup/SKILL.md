@@ -115,7 +115,7 @@ Type=Application
 DesktopNames=cage
 ```
 
-O caminho absoluto da camada kitty é resolvido no deploy, porque `.desktop` não expande `$HOME`. O `env XKB_DEFAULT_*` dá US-International só a esta sessão, sem `localectl` e sem tocar no `keyd`.
+O caminho absoluto da camada kitty é resolvido por `scripts/deploy-sddm.sh` (token `__TFMA_KITTY_CONFIG__`), porque `.desktop` não expande `$HOME`; com espaços no caminho, o script aplica aspas no `Exec`. O deploy valida com `desktop-file-validate`, aceitando **apenas** o falso positivo de `DesktopNames` — o mesmo erro aparece nos `.desktop` oficiais de `sway`/`hyprland` — e avisa se `cage` ou `tmux` estiverem ausentes. O `env XKB_DEFAULT_*` dá US-International só a esta sessão, sem `localectl` e sem tocar no `keyd`.
 
 Valide fazendo logout, escolhendo "Terminal Focus" no SDDM, digitando acentos no kitty e conferindo a sessão `foco`. Se falhar: entre no Hyprland pelo menu do SDDM; para remover a opção, `sudo rm /usr/share/wayland-sessions/terminal-focus.desktop`; diagnóstico com `journalctl -b -u sddm`.
 

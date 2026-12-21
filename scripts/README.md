@@ -12,6 +12,6 @@ Scripts versionados do TFMA. Cada um tem um dono e um papel claro:
 - `status-bluetooth.sh` (item 8) — `bluetoothctl` via `timeout`, `on [N]` / `off`
 - `deploy-tmux.sh` (item 9) — troca `__TFMA_SCRIPTS__` pelo caminho absoluto, valida com servidor tmux isolado (`-L tfma-check`) e instala com backup
 - `deploy-kitty.sh` (item 10) — valida a camada com `kitty +runpy load_config`, confirma o Mocha e imprime o comando de lançamento
-- `deploy-*.sh` (itens 10–11) — implantam as camadas restantes com backup do destino
+- `deploy-sddm.sh` (item 11) — troca `__TFMA_KITTY_CONFIG__` pelo caminho absoluto, valida o `.desktop` com `desktop-file-validate` (ignorando só o falso positivo de `DesktopNames`), avisa binários ausentes e instala com backup
 
 Scripts de status devem ser **read-only**, não bloquear e imprimir uma linha curta com glyphs da Nerd Font já instalada. Nenhum script altera arquivos do dotctl.
