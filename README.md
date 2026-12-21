@@ -99,7 +99,7 @@ Ordem de prioridade; cada item vira um commit, pushado após a validação.
 - [x] Item 4 — `packages/terminal-focus.txt` + `scripts/install-packages.sh` (`lazysql` reclassificado como AUR).
 - [x] Item 5 — checagem de AUR helper/serviços e notas do `whatscli` (`check-prerequisites.sh`).
 - [x] Item 6 — `scripts/shutdown`, `scripts/logout` e `scripts/install-commands.sh`.
-- [ ] Item 7 — `scripts/status-battery.sh`.
+- [x] Item 7 — `scripts/status-battery.sh` (testado em BAT0 real e em 5 cenários falsos).
 - [ ] Item 8 — `scripts/status-network.sh` e `scripts/status-bluetooth.sh`.
 - [ ] Item 9 — `dotfiles/tmux/tmux.conf` + deploy com backup.
 - [ ] Item 10 — `dotfiles/kitty/tfma.conf` + deploy.

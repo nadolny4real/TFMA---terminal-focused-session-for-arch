@@ -7,7 +7,8 @@ Scripts versionados do TFMA. Cada um tem um dono e um papel claro:
 - `install-commands.sh` (item 6) — instala `shutdown`/`logout` em `/usr/local/bin` com `sudo install` (respeita `TFMA_BIN_DIR` para testes)
 - `logout` (item 6) — `loginctl terminate-session` da sessão atual, sem confirmação
 - `shutdown` (item 6) — confirmação, `systemctl poweroff` → sudo → `/usr/bin/shutdown`; `+MINUTOS` delega ao binário do sistema
-- `status-battery.sh`, `status-network.sh`, `status-bluetooth.sh` (itens 7–8) — módulos da barra
+- `status-battery.sh` (item 7) — média de `/sys/class/power_supply/BAT*`, glyph por faixa, bolt ao carregar, `N/A` sem bateria; `TFMA_BATTERY_ROOT` permite testar cenários
+- `status-network.sh`, `status-bluetooth.sh` (item 8) — módulos da barra
 - `deploy-*.sh` (itens 9–11) — implantam as camadas com backup do destino
 
 Scripts de status devem ser **read-only**, não bloquear e imprimir uma linha curta com glyphs da Nerd Font já instalada. Nenhum script altera arquivos do dotctl.
