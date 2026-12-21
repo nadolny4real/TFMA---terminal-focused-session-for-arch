@@ -83,10 +83,17 @@ required_files=(
     scripts/status-battery.sh
     scripts/status-network.sh
     scripts/status-bluetooth.sh
+    scripts/status-volume.sh
+    scripts/status-brightness.sh
+    scripts/tmux-switch-window.sh
+    scripts/tmux-status-click.sh
+    scripts/update-whatscli.sh
     scripts/deploy-tmux.sh
     scripts/deploy-kitty.sh
     scripts/deploy-sddm.sh
     scripts/deploy-elinks.sh
+    patches/whatscli/0001-update-whatsmeow.patch
+    patches/whatscli/0002-improve-qr-login.patch
     tests/check.sh
     tests/README.md
 )
@@ -155,7 +162,7 @@ aur_manifest="$repo/packages/terminal-focus-aur.txt"
 
 if [[ -r "$official_manifest" ]]; then
     validate_manifest "$official_manifest" "oficial" \
-        cage kitty tmux yazi btop networkmanager pulsemixer fish brightnessctl wireplumber playerctl elinks lazygit jdk21-openjdk
+        cage kitty tmux yazi btop networkmanager pulsemixer fish brightnessctl wireplumber playerctl elinks lazygit jdk21-openjdk python-dbus-fast
     mapfile -t official_entries < <(parse_manifest "$official_manifest")
     bad_official=()
     for pkg in lazysql jdtls; do
@@ -213,7 +220,7 @@ command_specs=(
     "javac|jdk21-openjdk"
     "bluetui|bluetui (AUR)"
     "whatscli|whatscli (AUR)"
-    "ytm-player|ytm-player (AUR)"
+    "ytm|ytm-player (AUR)"
     "tdf|tdf (AUR)"
     "lazysql|lazysql (AUR)"
 )
@@ -226,6 +233,17 @@ for spec in "${command_specs[@]}"; do
         pend "comando ausente: $cmd (pacote $pkg)"
     fi
 done
+
+# ytm-player importa dbus_fast no MPRIS (dependência que o pacote AUR omitia).
+if command -v python3 >/dev/null 2>&1; then
+    if python3 -c 'import dbus_fast' >/dev/null 2>&1; then
+        ok "python3: módulo dbus_fast disponível para o ytm-player (MPRIS)"
+    else
+        pend "python3: módulo dbus_fast ausente (pacote python-dbus-fast; ytm-player sem MPRIS)"
+    fi
+else
+    pend "python3 ausente: dbus_fast do ytm-player não validado"
+fi
 
 bin_dir=${TFMA_BIN_DIR:-/usr/local/bin}
 for cmd in logout shutdown; do
@@ -309,8 +327,17 @@ if [[ -r "$tmux_conf" ]]; then
         'bind -n M-w if-shell -F' \
         'bind -n M-Left previous-window' \
         'bind -n M-Right next-window' \
-        'bind -n M-1 select-window -t :=1' \
-        'bind -n M-9 select-window -t :=9' \
+        'bind -n M-1 run-shell' \
+        'tmux-switch-window.sh 1' \
+        'bind -n M-9 run-shell' \
+        'tmux-switch-window.sh 9' \
+        'status-volume.sh' \
+        'status-brightness.sh' \
+        'range=user|volume' \
+        'range=user|brightness' \
+        'range=user|shutdown' \
+        'MouseDown1Status if-shell' \
+        'tmux-status-click.sh' \
         'status-format[0]'; do
         if ! grep -Fq -- "$needle" "$tmpdir/tmux.conf"; then
             falhar "tmux.conf: falta diretiva esperada: $needle"
@@ -331,6 +358,13 @@ if [[ -r "$tmux_conf" ]]; then
                 ok "tmux: config aceita (default-terminal=$term, allow-passthrough=$passthrough, status-position=$status_pos, default-shell=$shell)"
             else
                 falhar "tmux: opções efetivas inesperadas (default-terminal=$term, allow-passthrough=$passthrough, status-position=$status_pos, default-shell=$shell)"
+            fi
+            # Super+N precisa criar a janela N quando ela ainda não existe.
+            if TFMA_TMUX_SOCKET="$tmux_socket" "$repo/scripts/tmux-switch-window.sh" 5 >/dev/null 2>&1 \
+                && tmux -L "$tmux_socket" list-windows -F '#{window_index}' 2>/dev/null | grep -Fxq 5; then
+                ok "tmux: Super+5 cria/seleciona a janela 5 quando ausente"
+            else
+                falhar "tmux: tmux-switch-window.sh não criou a janela 5 no servidor isolado"
             fi
             tmux -L "$tmux_socket" kill-server >/dev/null 2>&1 || true
         else
@@ -404,6 +438,11 @@ if [[ -r "$elinks_conf" ]]; then
         'set protocol.rewrite.enable-smart = 1'
         'set protocol.rewrite.smart.d = "https://lite.duckduckgo.com/lite/?q=%s"'
         'set protocol.rewrite.smart.aw = "https://wiki.archlinux.org/index.php?search=%s"'
+        'set terminal._template_.colors = 4'
+        'set document.colors.use_document_colors = 0'
+        'set document.colors.text = "#cdd6f4"'
+        'set document.colors.background = "#1e1e2e"'
+        'set document.colors.link = "#89b4fa"'
     )
     for needle in "${required_elinks[@]}"; do
         if ! grep -Fqx -- "$needle" "$elinks_conf"; then
@@ -421,6 +460,13 @@ if [[ -r "$elinks_conf" ]]; then
         output=$(elinks -config-dir "$tmpdir/elinks" -dump about:blank 2>&1) && erc=0 || erc=$?
         if (( erc == 0 )) && ! printf '%s\n' "$output" | grep -qiE 'parse error|syntax error|unknown option|bad value'; then
             ok "elinks: parser aceitou a config (diretório isolado)"
+            printf '<html><body><a href="https://example.com">link</a> texto</body></html>\n' > "$tmpdir/elinks/t.html"
+            color_out=$(elinks -config-dir "$tmpdir/elinks" -dump -dump-color-mode 4 "$tmpdir/elinks/t.html" 2>&1) || true
+            if printf '%s\n' "$color_out" | grep -Fq $'\033[38;2;137;180;250m'; then
+                ok "elinks: true color ativo e paleta Mocha aplicada (#89b4fa nos links)"
+            else
+                falhar "elinks: modo true color/paleta Mocha não aplicado no dump local"
+            fi
         else
             falhar "elinks: config rejeitada: $output"
         fi
