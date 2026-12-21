@@ -17,6 +17,7 @@ Uso: check-prerequisites.sh [opções]
 
 Opções:
   --install   Instala os pacotes AUR ausentes via yay/paru (pede confirmação).
+  --yes, -y   Pula a confirmação do --install (ainda exige helper).
   -h, --help  Mostra esta ajuda.
 
 Padrão: apenas checa e reporta. Nenhum pacote é instalado escondido.
@@ -25,9 +26,11 @@ EOF
 }
 
 do_install=0
+assume_yes=0
 while (( $# )); do
     case "$1" in
         --install) do_install=1 ;;
+        --yes|-y) assume_yes=1 ;;
         -h|--help) usage; exit 0 ;;
         *) die "opção desconhecida: $1" ;;
     esac
@@ -91,12 +94,14 @@ if (( do_install )); then
         exit 0
     fi
     [[ -n "$helper" ]] || die "sem AUR helper: instale yay ou paru manualmente."
-    printf 'Instalar %d pacote(s) AUR com %s -S --needed? [y/N] ' "${#missing[@]}" "$helper"
-    IFS= read -r answer || true
-    case "$answer" in
-        [yY]*|[sS]*) ;;
-        *) log "Cancelado."; exit 0 ;;
-    esac
+    if (( ! assume_yes )); then
+        printf 'Instalar %d pacote(s) AUR com %s -S --needed? [y/N] ' "${#missing[@]}" "$helper"
+        IFS= read -r answer || true
+        case "$answer" in
+            [yY]*|[sS]*) ;;
+            *) log "Cancelado."; exit 0 ;;
+        esac
+    fi
     "$helper" -S --needed "${missing[@]}"
     log "Concluído. Lembre-se: o whatscli ainda precisa do QR."
 fi
