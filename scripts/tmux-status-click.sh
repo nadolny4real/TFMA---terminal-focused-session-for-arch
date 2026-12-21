@@ -22,7 +22,9 @@ if [[ -n "${TFMA_TMUX_SOCKET:-}" ]]; then
 fi
 
 tmux() {
-    "$tmux_bin" "${tmux_args[@]}" "$@"
+    # 'command' evita que o bash resolva o nome 'tmux' de volta para esta
+    # própria função quando o caminho não é absoluto (recursão infinita/SIGSEGV).
+    command "$tmux_bin" "${tmux_args[@]}" "$@"
 }
 
 client_args=()
