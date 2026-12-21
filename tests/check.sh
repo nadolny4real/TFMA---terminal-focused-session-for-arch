@@ -74,6 +74,7 @@ required_files=(
     dotfiles/kitty/tfma.conf
     dotfiles/sddm/terminal-focus.desktop
     dotfiles/elinks/elinks.conf
+    dotfiles/fish/tfma.fish
     scripts/install-packages.sh
     scripts/check-prerequisites.sh
     scripts/install-commands.sh
@@ -87,13 +88,17 @@ required_files=(
     scripts/status-brightness.sh
     scripts/tmux-switch-window.sh
     scripts/tmux-status-click.sh
+    scripts/tmux-paste-clipboard.sh
+    scripts/tmux-empty-window.sh
     scripts/update-whatscli.sh
     scripts/deploy-tmux.sh
+    scripts/deploy-fish.sh
     scripts/deploy-kitty.sh
     scripts/deploy-sddm.sh
     scripts/deploy-elinks.sh
     patches/whatscli/0001-update-whatsmeow.patch
     patches/whatscli/0002-improve-qr-login.patch
+    patches/whatscli/0003-full-width-qr.patch
     tests/check.sh
     tests/README.md
 )
@@ -162,7 +167,7 @@ aur_manifest="$repo/packages/terminal-focus-aur.txt"
 
 if [[ -r "$official_manifest" ]]; then
     validate_manifest "$official_manifest" "oficial" \
-        cage kitty tmux yazi btop networkmanager pulsemixer fish brightnessctl wireplumber playerctl elinks lazygit jdk21-openjdk python-dbus-fast
+        cage kitty tmux yazi btop networkmanager pulsemixer fish brightnessctl wireplumber playerctl wl-clipboard elinks lazygit jdk21-openjdk python-dbus-fast
     mapfile -t official_entries < <(parse_manifest "$official_manifest")
     bad_official=()
     for pkg in lazysql jdtls; do
@@ -215,6 +220,7 @@ command_specs=(
     "brightnessctl|brightnessctl"
     "wpctl|wireplumber"
     "playerctl|playerctl"
+    "wl-copy|wl-clipboard"
     "elinks|elinks"
     "lazygit|lazygit"
     "javac|jdk21-openjdk"
@@ -254,6 +260,32 @@ for cmd in logout shutdown; do
     fi
 done
 
+# --- fish do TFMA ----------------------------------------------------------
+fish_conf="$repo/dotfiles/fish/tfma.fish"
+if [[ -r "$fish_conf" ]]; then
+    fish_problem=0
+    for needle in \
+        'fish_preexec' \
+        '@tfma_virgin 0' \
+        'function ytm --wraps=/usr/bin/ytm' \
+        'rename-window -t "$win" music' \
+        'automatic-rename on'; do
+        if ! grep -Fq -- "$needle" "$fish_conf"; then
+            falhar "fish tfma.fish: falta trecho esperado: $needle"
+            fish_problem=1
+        fi
+    done
+    if command -v fish >/dev/null 2>&1; then
+        if ! fish_err=$(fish --no-execute "$fish_conf" 2>&1); then
+            falhar "fish rejeitou dotfiles/fish/tfma.fish: $fish_err"
+            fish_problem=1
+        fi
+    else
+        pend "fish: binário ausente; sintaxe de tfma.fish não validada"
+    fi
+    (( fish_problem == 0 )) && ok "fish tfma.fish: marca janela usada e renomeia ytm para music"
+fi
+
 # --- kitty -----------------------------------------------------------------
 kitty_conf="$repo/dotfiles/kitty/tfma.conf"
 if [[ -r "$kitty_conf" ]]; then
@@ -285,6 +317,7 @@ if [[ -r "$kitty_conf" ]]; then
             'map super+shift+tab send_key alt+left' \
             'map super+1 send_key alt+1' \
             'map super+9 send_key alt+9' \
+            'map ctrl+c copy_or_noop' \
             'map XF86MonBrightnessUp launch --type=background /usr/bin/brightnessctl' \
             'map XF86MonBrightnessDown launch --type=background /usr/bin/brightnessctl' \
             'map XF86AudioRaiseVolume launch --type=background /usr/bin/wpctl' \
@@ -338,7 +371,16 @@ if [[ -r "$tmux_conf" ]]; then
         'range=user|shutdown' \
         'MouseDown1Status if-shell' \
         'tmux-status-click.sh' \
-        'status-format[0]'; do
+        'status-format[0]' \
+        'set -g set-clipboard on' \
+        'set -g copy-command "/usr/bin/wl-copy"' \
+        'bind -T copy-mode C-c send-keys -X copy-pipe-and-cancel' \
+        'bind -n C-v if-shell -F' \
+        'tmux-paste-clipboard.sh' \
+        'after-new-window' \
+        'pane-command-started' \
+        'after-select-window' \
+        'tmux-empty-window.sh'; do
         if ! grep -Fq -- "$needle" "$tmpdir/tmux.conf"; then
             falhar "tmux.conf: falta diretiva esperada: $needle"
             tmux_static_problem=1
@@ -366,6 +408,75 @@ if [[ -r "$tmux_conf" ]]; then
             else
                 falhar "tmux: tmux-switch-window.sh não criou a janela 5 no servidor isolado"
             fi
+
+            # Clique da barra: wrapper tmux() não pode entrar em recursão.
+            mkdir -p "$tmpdir/fakebin"
+            printf '#!/bin/sh\nexit 0\n' > "$tmpdir/fakebin/btop"
+            printf '#!/bin/sh\nprintf colar-teste\n' > "$tmpdir/fakebin/wl-paste"
+            chmod +x "$tmpdir/fakebin/btop" "$tmpdir/fakebin/wl-paste"
+            fake_tmux="$tmpdir/fakebin/tmux"
+            cat > "$fake_tmux" <<'FAKE'
+#!/usr/bin/env bash
+printf '%s\n' "$*" >> "$FAKE_TMUX_LOG"
+if [[ "${1:-}" == load-buffer ]]; then
+    for a in "$@"; do last=$a; done
+    cp -- "$last" "$FAKE_TMUX_CAPTURE" 2>/dev/null || true
+fi
+FAKE
+            chmod +x "$fake_tmux"
+            click_log="$tmpdir/click.log"
+            if PATH="$tmpdir/fakebin:$PATH" FAKE_TMUX_LOG="$click_log" \
+                TFMA_TMUX_BIN="$fake_tmux" TFMA_BRIGHTNESSCTL=/bin/echo \
+                "$repo/scripts/tmux-status-click.sh" battery /dev/pts/0 >/dev/null 2>&1 \
+                && grep -Fq 'display-popup' "$click_log" \
+                && grep -Fq '/dev/pts/0' "$click_log" \
+                && grep -Fq 'btop' "$click_log"; then
+                ok "tmux-status-click.sh: clique na bateria abre popup sem recursão"
+            else
+                falhar "tmux-status-click.sh: não despachou display-popup para btop"
+            fi
+
+            paste_log="$tmpdir/paste.log"
+            paste_capture="$tmpdir/paste.capture"
+            if PATH="$tmpdir/fakebin:$PATH" FAKE_TMUX_LOG="$paste_log" \
+                FAKE_TMUX_CAPTURE="$paste_capture" TFMA_TMUX_BIN="$fake_tmux" \
+                "$repo/scripts/tmux-paste-clipboard.sh" %1 >/dev/null 2>&1 \
+                && grep -Fq 'load-buffer -b tfma-paste' "$paste_log" \
+                && grep -Fq 'paste-buffer -p -b tfma-paste -t %1' "$paste_log" \
+                && [[ "$(cat "$paste_capture" 2>/dev/null)" == "colar-teste" ]]; then
+                ok "tmux-paste-clipboard.sh: lê wl-paste e cola com bracketed paste no painel"
+            else
+                falhar "tmux-paste-clipboard.sh: fluxo load-buffer/paste-buffer falhou no stub"
+            fi
+
+            # Janela vazia: nova janela sem comando é fechada ao sair dela;
+            # depois de um comando (ou com split) permanece.
+            if command -v fish >/dev/null 2>&1; then
+                tmux -L "$tmux_socket" new-window -t check:6 >/dev/null 2>&1 || true
+                sleep 0.5
+                virgin=$(tmux -L "$tmux_socket" display-message -p -t check:6 '#{@tfma_virgin}' 2>/dev/null || true)
+                tmux -L "$tmux_socket" select-window -t check:1 >/dev/null 2>&1 || true
+                sleep 0.8
+                still_there=$(tmux -L "$tmux_socket" list-windows -t check -F '#{window_index}' 2>/dev/null | grep -Fxq 6 && echo yes || echo no)
+                if [[ "$virgin" == "1" && "$still_there" == "no" ]]; then
+                    ok "tmux: janela nova sem comando fecha sozinha ao trocar de janela"
+                else
+                    falhar "tmux: janela virgem não fechou (virgin=$virgin still_there=$still_there)"
+                fi
+
+                tmux -L "$tmux_socket" new-window -t check:7 >/dev/null 2>&1 || true
+                sleep 0.4
+                tmux -L "$tmux_socket" send-keys -t check:7 'echo ok' Enter >/dev/null 2>&1 || true
+                sleep 0.5
+                tmux -L "$tmux_socket" select-window -t check:1 >/dev/null 2>&1 || true
+                sleep 0.8
+                if tmux -L "$tmux_socket" list-windows -t check -F '#{window_index}' 2>/dev/null | grep -Fxq 7; then
+                    ok "tmux: janela que executou comando permanece aberta"
+                else
+                    falhar "tmux: janela usada foi fechada indevidamente"
+                fi
+            fi
+
             tmux -L "$tmux_socket" kill-server >/dev/null 2>&1 || true
         else
             tmux -L "$tmux_socket" kill-server >/dev/null 2>&1 || true
@@ -443,6 +554,16 @@ if [[ -r "$elinks_conf" ]]; then
         'set document.colors.text = "#cdd6f4"'
         'set document.colors.background = "#1e1e2e"'
         'set document.colors.link = "#89b4fa"'
+        'set terminal._template_.transparency = 1'
+        'set ui.colors.color.desktop.text = "#cdd6f4"'
+        'set ui.colors.color.desktop.background = "#1e1e2e"'
+        'set ui.colors.color.title.title-bar.background = "#181825"'
+        'set ui.colors.color.title.title-text.text = "#89b4fa"'
+        'set ui.colors.color.status.status-bar.background = "#181825"'
+        'set ui.colors.color.mainmenu.normal.background = "#181825"'
+        'set ui.colors.color.menu.normal.background = "#181825"'
+        'set ui.colors.color.dialog.generic.background = "#1e1e2e"'
+        'set ui.colors.color.tabs.normal.background = "#181825"'
     )
     for needle in "${required_elinks[@]}"; do
         if ! grep -Fqx -- "$needle" "$elinks_conf"; then
@@ -450,8 +571,12 @@ if [[ -r "$elinks_conf" ]]; then
             elinks_problem=1
         fi
     done
+    if grep -Eq '^set .*= "(white|blue)"' "$elinks_conf"; then
+        falhar "elinks.conf: cor white/blue do padrão do ELinks ainda presente"
+        elinks_problem=1
+    fi
     if (( elinks_problem == 0 )); then
-        ok "elinks.conf: estrutura estática e diretivas esperadas ok"
+        ok "elinks.conf: estrutura estática, tema de UI Mocha e diretivas esperadas ok"
     fi
 
     if command -v elinks >/dev/null 2>&1; then
