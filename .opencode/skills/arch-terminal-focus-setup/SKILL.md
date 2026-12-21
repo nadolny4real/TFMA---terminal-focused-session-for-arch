@@ -152,8 +152,8 @@ Implementado na branch `feat/universal-editor` do Neovim-IDE (push em `28053bd`)
 
 ### Fase 6 — Ferramentas restantes
 
-- **elinks** (`~/.elinks/elinks.conf`): `ui.sessions.homepage = "https://lite.duckduckgo.com/lite/"`; smart prefixes `d` (DuckDuckGo Lite) e `aw` (Arch Wiki).
-- **nmtui/bluetui/pulsemixer/ytm-player/whatscli/lazygit/lazysql/btop/yazi**: usar direto; só documentar atalhos. O pareamento do `whatscli` é manual: rode uma vez na sessão, escaneie o QR com o celular e deixe o processo no painel `media/docs`.
+- **elinks** (`~/.config/elinks/elinks.conf` — o ELinks 0.20 do Arch segue XDG, não usa mais `~/.elinks/`): `dotfiles/elinks/elinks.conf` implantado com backup por `scripts/deploy-elinks.sh`; homepage `https://lite.duckduckgo.com/lite/` e smart prefixes `d` (DuckDuckGo Lite) e `aw` (Arch Wiki), usados como `d:termos` e `aw:termos` no diálogo `g`. O script confere a estrutura e, se o `elinks` estiver instalado, testa o parser com `-config-dir` isolado.
+- **nmtui/bluetui/pulsemixer/ytm-player/whatscli/lazygit/lazysql/btop/yazi**: usar direto; atalhos documentados no `README.md` raiz do TFMA. O pareamento do `whatscli` é manual: rode uma vez na sessão, escaneie o QR com o celular e deixe o processo no painel `media/docs`.
 
 ### Fase 7 — Validação final
 

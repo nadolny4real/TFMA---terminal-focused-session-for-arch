@@ -2,7 +2,7 @@
 
 Sessão alternativa de **terminal puro** para o SDDM do ThinkPad E14 Gen 2: `cage` → `kitty` → `tmux`, com uma stack 100% TUI/CLI para estudar, programar em C/Java/SQLite e ler notas/PDFs sem distrações.
 
-> **Estado atual:** Fase 0 em andamento. O único arquivo versionado até agora é a skill revisada (`.opencode/skills/arch-terminal-focus-setup/SKILL.md`). Os diretórios `packages/`, `dotfiles/`, `scripts/` e `tests/` e os comandos abaixo estão **planejados**, não instalados. O checklist no fim mostra o que já foi feito.
+> **Estado atual:** itens 1–13 implementados e publicados em `main` — skill revisada, manifesto/instalador de pacotes, checagem de AUR/serviços, `logout`/`shutdown`, módulos da barra, `tmux.conf`, camada kitty, entrypoint SDDM, branch universal do Neovim-IDE e `elinks.conf` + `deploy-elinks.sh`. O `tests/check.sh` (item 14) ainda está planejado. Testes que dependem dos pacotes ainda ausentes (`cage`, `tmux`, `elinks`, AUR) ou de sessão real no SDDM continuam manuais; o checklist no fim mostra o que já foi feito.
 
 Repositório:
 
@@ -58,9 +58,27 @@ Vinculação do `whatscli`: rode `whatscli` uma vez dentro da sessão `foco`, es
 
 1. Clone este repo e leia a skill.
 2. No dotctl: corrija as URLs antigas, depois rode `dot update` e `dot check`. Use `dot apply` somente depois de revisar a prévia.
-3. Aplique o TFMA (instalador planejado em `scripts/`): pacotes, camada kitty, tmux, scripts de status, comandos de saída e entrypoint do SDDM.
+3. Aplique o TFMA com os scripts versionados: `install-packages.sh`, `deploy-kitty.sh`, `deploy-tmux.sh`, `deploy-elinks.sh`, `install-commands.sh` e `deploy-sddm.sh`. Os scripts de `deploy-*` fazem backup do destino e validam o que puderem sem sessão gráfica.
 4. Faça logout, escolha **Terminal Focus** no menu do SDDM e valide: acentos funcionando, barra no rodapé, preview de imagem do `yazi`/`icat` dentro do tmux.
-5. No Neovim-IDE: branch temática com Java, `obsidian.nvim` e Mocha; push para revisão — preservando o diff local de `lua/plugins/code_runner.lua`.
+5. No Neovim-IDE: branch `feat/universal-editor` com Java, `obsidian.nvim` e tema seguindo o `current-theme` do dotctl; push aberto para revisão — preservando o diff local de `lua/plugins/code_runner.lua`.
+
+## Ferramentas da stack — atalhos essenciais
+
+Tudo roda dentro do painel tmux (layout sugerido na skill). Os atalhos abaixo são os padrões das versões atuais; a ajuda de cada TUI aparece no rodapé da própria interface.
+
+| Ferramenta | Uso e atalhos |
+| :--- | :--- |
+| `elinks` | `elinks` abre DuckDuckGo Lite (`~/.config/elinks/elinks.conf`, implantado por `scripts/deploy-elinks.sh`). `g` abre URL; `d:termos` busca no DuckDuckGo Lite; `aw:termos` busca na Arch Wiki; `Esc` abre o menu. |
+| `yazi` | Gerenciador de arquivos com preview nativo. Setas/`hjkl` navegam, `Enter` abre, `Space` marca, `q` fecha. Imagens/PDFs usam o protocolo gráfico do kitty (`allow-passthrough on` no tmux). |
+| `btop` | Monitor de CPU/RAM/rede/processos. Navegação por setas/Tab; `q` sai. |
+| `nmtui` | Wi-Fi via NetworkManager. Setas/Tab/Enter; ativar/editar perfis pelos botões da tela. |
+| `bluetui` | Bluetooth (parear/conectar). Setas/Tab/Enter; ações exibidas na tela. |
+| `pulsemixer` | Áudio. `j`/`k` (ou ↑/↓) navegam, `h`/`l` (ou ←/→) ajustam volume, `H`/`L` ±10%, `m` muta, `Space` trava canais, `Tab` trocam de modo. |
+| `ytm-player` | YouTube Music no terminal; na primeira execução faça o setup pedido na tela e depois use os controles exibidos na interface. |
+| `whatscli` | WhatsApp no terminal. **Pareamento único manual:** rode uma vez na sessão, escaneie o QR exibido com o WhatsApp do celular e deixe o processo no painel `media/docs`. Nenhum script faz isso por você. |
+| `lazygit` | Git visual. `?` mostra todos os atalhos; `q` sai. |
+| `lazysql` | Banco/SQL (SQLite, Postgres, MySQL). `n` cria conexão, `c`/`Enter` conecta, `Ctrl-E` abre o editor SQL, `Ctrl-S` executa alterações pendentes, `Backspace` volta às conexões, `?` ajuda, `q` sai. Para SQLite aponte a conexão para o `.db`. |
+| `tdf` | PDF no terminal via protocolo gráfico do Kitty. Para imagens avulsas: `kitty +kitten icat imagem.png`. |
 
 ## Sair ou desligar
 
@@ -105,7 +123,7 @@ Ordem de prioridade; cada item vira um commit, pushado após a validação.
 - [x] Item 10 — `dotfiles/kitty/tfma.conf` + `deploy-kitty.sh` (Mocha efetivo validado; teste visual de `icat`/yazi dentro do tmux pendente).
 - [x] Item 11 — `dotfiles/sddm/terminal-focus.desktop` + `deploy-sddm.sh` (deploy em dir temporário validado; teste real no SDDM pendente: `cage`/`tmux` não instalados).
 - [x] Item 12 — branch `feat/universal-editor` no Neovim-IDE com push (Java, `obsidian.nvim`, ponte de tema dotctl; validação estática/headless ok; `:Lazy`/`:Mason`/`:checkhealth` e testes visuais pendentes).
-- [ ] Item 13 — `dotfiles/elinks/elinks.conf` e notas da stack TUI.
+- [x] Item 13 — `dotfiles/elinks/elinks.conf` + `scripts/deploy-elinks.sh` (destino `~/.config/elinks/elinks.conf`, XDG do ELinks 0.20; validado com binário extraído 0.20.1.1 e backup em teste; instalação via pacote oficial e teste de sessão pendentes) e atalhos da stack TUI no README (inclui QR manual do `whatscli`).
 - [ ] Item 14 — `tests/check.sh` e validação final.
 - [ ] Item 15 — commits incrementais com mensagens `tipo(escopo): descrição`.
 

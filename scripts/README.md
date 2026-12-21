@@ -13,5 +13,6 @@ Scripts versionados do TFMA. Cada um tem um dono e um papel claro:
 - `deploy-tmux.sh` (item 9) — troca `__TFMA_SCRIPTS__` pelo caminho absoluto, valida com servidor tmux isolado (`-L tfma-check`) e instala com backup
 - `deploy-kitty.sh` (item 10) — valida a camada com `kitty +runpy load_config`, confirma o Mocha e imprime o comando de lançamento
 - `deploy-sddm.sh` (item 11) — troca `__TFMA_KITTY_CONFIG__` pelo caminho absoluto, valida o `.desktop` com `desktop-file-validate` (ignorando só o falso positivo de `DesktopNames`), avisa binários ausentes e instala com backup
+- `deploy-elinks.sh` (item 13) — implanta `~/.config/elinks/elinks.conf` (XDG do ELinks 0.20) com backup; valida a estrutura e, se `elinks` existir, testa o parser num diretório isolado (`-config-dir`)
 
 Scripts de status devem ser **read-only**, não bloquear e imprimir uma linha curta com glyphs da Nerd Font já instalada. Nenhum script altera arquivos do dotctl.
