@@ -1,0 +1,169 @@
+---
+name: arch-terminal-focus-setup
+description: "Guia a configuração e qualquer ajuste futuro da sessão pessoal \"Terminal Focus\" de João: uma sessão alternativa no SDDM do Arch Linux, isolada do desktop gráfico principal, rodando cage + kitty + tmux com uma stack 100% TUI/CLI (yazi, btop, nmtui, bluetui, pulsemixer, ytm-player, elinks, whatscli, lazygit, lazysql, Neovim-IDE universal com obsidian.nvim) para estudar e programar em C/Java/SQLite sem distrações no ThinkPad E14 Gen 2. Use esta skill sempre que João pedir ajuda para instalar, configurar, depurar ou expandir qualquer parte dessa sessão — repos TFMA/Neovim-IDE/ArchHypr_Dotfiles, .desktop do SDDM, tmux.conf, camada kitty, scripts de status, comandos shutdown/logout, elinks.conf, Neovim/obsidian.nvim ou qualquer ferramenta do stack — mesmo que ele não diga explicitamente \"Terminal Focus\"."
+compatibility: "Arch Linux (ou derivado compatível com pacman) com SDDM já configurado. Três repositórios pessoais com papéis distintos: TFMA (orquestração), Neovim-IDE (editor) e ArchHypr_Dotfiles (desktop principal, via comando dot)."
+---
+
+# Terminal Focus — sessão TUI no Arch Linux (SDDM + cage + tmux)
+
+## Contexto
+
+João já tem Arch Linux instalado e funcionando com SDDM num Lenovo ThinkPad E14 Gen 2 (16 GB RAM). **Não crie uma nova instalação nem reparticione o disco** — esta skill só adiciona uma sessão alternativa ao lado da que já existe.
+
+O objetivo é uma sessão chamada **Terminal Focus**: isolada do desktop gráfico completo, 100% TUI/CLI, pensada para estudar, programar em C/Java/SQLite e aprender o ecossistema de terminal sem distrações (YouTube, redes sociais, jogos). Cada ferramenta substitui uma distração específica — `ytm-player` no lugar do YouTube, `whatscli` no lugar do app/web do WhatsApp, `elinks` no lugar de um navegador completo — então, ao sugerir qualquer coisa nova, mantenha essa lógica: um app de terminal que cobre uma necessidade, sem abrir janela gráfica fora da sessão.
+
+Identidade visual e de uso a preservar:
+- **Catppuccin Mocha** fixo em toda ferramenta que suportar temas — não dependente do seletor de tema do desktop.
+- Teclado **US-International** (`pc105`, `intl`), aplicado **somente** à sessão Terminal Focus.
+- **Nerd Fonts** em tudo que exibe ícones/glyphs (`ttf-jetbrains-mono-nerd` já é declarado pelo ArchHypr; não duplique).
+- Cores **24-bit** dentro e fora do tmux.
+- Barra de status **sempre visível no rodapé**, com workspaces, relógio centralizado, bateria, internet, Bluetooth e desligar.
+
+## Como ajudar
+
+Seja direto, prático e técnico. Ao montar scripts ou configurações, explique o conceito e o porquê de cada passo em vez de despejar blocos gigantes — João quer entender o ecossistema de terminal, não só copiar e colar. **Antes de escrever em qualquer arquivo, verifique quem é o dono** (tabela abaixo). Nunca sobrescreva um arquivo gerenciado pelo `dot` para "resolver" algo daqui: a solução é uma camada própria do TFMA.
+
+## Repositórios e fronteiras
+
+| Repo | Caminho / remoto | Responsabilidade | Nunca fazer aqui |
+| :--- | :--- | :--- | :--- |
+| **TFMA** | `/home/nadolny/PROJETOS/terminal-focus-session` → `git@github.com:nadolny4real/TFMA---terminal-focused-session-for-arch.git` | Orquestração: manifesto de pacotes, `.desktop` do SDDM, `tmux.conf`, camada kitty, `scripts/status-*.sh`, `scripts/shutdown`/`logout`, README, validações. Deve ser fácil de clonar. | Editar `~/.config/kitty/kitty.conf`, `colors.conf`, arquivos do fish do rice ou o Neovim-IDE. |
+| **Neovim-IDE** | `~/.config/nvim` → `git@github.com:nadolny4real/Neovim-IDE.git` | Editor universal: C (mantido), Java, notas do vault, leitura de PDFs, tema Mocha. Editar **diretamente**, em branch nova, com push para revisão. | Perder o diff local não commitado de `lua/plugins/code_runner.lua` (suporte a Makefile/alvo `run`/`./programa`, trabalho do T3). |
+| **ArchHypr_Dotfiles** | `~/ArchHypr_Dotfiles` → `nadolny4real/ArchHypr_Dotfiles` | Desktop principal e comando `dot` (`update`, `check`, `apply`, `publish`). É dono do `kitty.conf`, `colors.conf`, `conf.d/rice-arch.fish`, do tema do SDDM, do `keyd` e da instalação do Neovim-IDE. | Fazer o TFMA modificar estes arquivos. A correção de URLs antigas vai em **commit separado, só com autorização explícita**. |
+
+Atenção crítica: `install.sh` e `dot` do ArchHypr ainda usam URLs `NadolnyJoao/...` (Neovim-IDE, Wallpapers e o remote de `publish`), enquanto os remotos reais são `nadolny4real/...`. Como a `origin` local do Neovim-IDE é a nova, um `dot apply` pode fazer backup do clone editado e reclonar da URL antiga. Alinhe as URLs no ArchHypr **antes** de rodar `dot apply`. O TFMA sempre referencia `nadolny4real/Neovim-IDE.git`.
+
+## Roadmap revisado (decisões registradas)
+
+| # | Decisão | Motivo |
+| :--- | :--- | :--- |
+| 1 | Pacotes em `packages/terminal-focus.txt` com checagem `pacman -Qq` + `pacman -Syu --needed`; `jdk21-openjdk` no manifesto; `jdtls` **via Mason**, não AUR. | Idempotente como o `dot update`; clone self-contained; evita dois LSPs. |
+| 2 | `dotfiles/tmux/tmux.conf` versionado no TFMA e implantado em `~/.tmux.conf` com backup; `tmux-256color` + `xterm-kitty:RGB` + `allow-passthrough on`. | O tmux é território livre do ArchHypr; corrige true color e habilita o protocolo gráfico dentro da sessão. |
+| 3 | US-International via `env XKB_DEFAULT_LAYOUT=us XKB_DEFAULT_VARIANT=intl XKB_DEFAULT_MODEL=pc105` no `.desktop`; sem `localectl`, sem keyd. | A máquina está em `br/abnt2`; mudar global alteraria o Hyprland. O keyd é global e seu `apply.sh` recusa divergência. |
+| 4 | Camada `dotfiles/kitty/tfma.conf` carregada por `kitty -c <caminho>`; `include` da base do ArchHypr e Mocha explícito depois. | `kitty.conf`/`colors.conf` são do `dot apply`; o TFMA precisa de Mocha fixo e zero conflito. |
+| 5 | Barra no **rodapé**: workspaces, relógio no meio, bateria, internet, Bluetooth, desligar — via `status-format` (tmux ≥ 3.2). | Evita empilhar com a barra de abas do kitty (que está sempre no topo). |
+| 6 | `scripts/status-battery.sh` com glob `/sys/class/power_supply/BAT*`, capacidade + estado de carga e fallback; mesmo padrão para rede/Bluetooth. | Nenhum `BATx` hardcoded; sobrevive a clone em outro hardware. |
+| 7 | Neovim-IDE editado diretamente (branch + push) como editor universal; Java via extra `lang.java`/Mason, `obsidian.nvim` no vault `/home/nadolny/Anotacoes-com-Obsidian`, PDFs via `tdf`/`icat`. | Vontade de ter um editor único e versionado no próprio repo do editor. |
+| 8 | `Ctrl-b d` desabilitado (religado a `new-window`); comandos explícitos `logout` e `shutdown` versionados no TFMA e instalados em `/usr/local/bin`. | Detach encerra kitty/cage; o usuário quer saída previsível em qualquer terminal. |
+| 9 | Híbrido: TFMA automatiza o que é seu; AUR helper/pacotes AUR e pareamento do `whatscli` são pré-requisitos checados com aviso; serviços já `enabled` só são validados; rollback documentado. | Cumpre "tudo no TFMA" sem bagunçar o `dot` nem instalar dependências escondidas. |
+
+## Stack de ferramentas
+
+| Categoria | Ferramenta | Papel / origem |
+| :--- | :--- | :--- |
+| Display Manager | `sddm` | Já instalado; mantenha ativo no boot |
+| Compositor kiosk | `cage` | Isola a sessão numa janela única |
+| Terminal | `kitty` | GPU, Kitty Graphics Protocol; camada de config do TFMA via `-c` |
+| Multiplexador / barra | `tmux` | Substitui a Waybar; barra no rodapé e gerencia janelas/painéis |
+| Editor e notas | Neovim-IDE (LazyVim) | Universal: C, Java (`jdtls` via Mason), Markdown/`obsidian.nvim`, PDFs |
+| Gerenciador de arquivos | `yazi` | Preview de imagens nativo via Kitty |
+| Monitoramento | `btop` | CPU, RAM, rede e processos |
+| Rede (Wi-Fi) | `nmtui` | Já usa NetworkManager |
+| Bluetooth | `bluetui` | TUI para parear/conectar dispositivos (AUR) |
+| Áudio / volume | `pulsemixer` | Controle de volume e dispositivos |
+| Música | `ytm-player` | YouTube Music direto no terminal (AUR) |
+| Navegador | `elinks` | Abas, menus, pesquisa via DuckDuckGo Lite |
+| WhatsApp | `whatscli` | Cliente de mensagens em texto (AUR; exige vinculação pelo celular) |
+| Git | `lazygit` | Commits no formato `task(location): short description` |
+| Banco de dados / SQL | `lazysql` | Foco inicial em SQLite (compatível com Postgres/MySQL) |
+| Imagens e PDFs | `kitty +kitten icat` e `tdf` | Visualização real via protocolo gráfico do Kitty (AUR para `tdf`) |
+| Saída da sessão | `logout`, `shutdown` | Volta ao SDDM / desliga, em qualquer terminal |
+
+## Fluxo de implementação
+
+As fases dependem umas das outras. Nada desta seção deve ser executado antes de João pedir a implementação.
+
+### Fase 0 — Repos
+
+1. No TFMA: `git remote add origin git@github.com:nadolny4real/TFMA---terminal-focused-session-for-arch.git`, branch `main`, README explicando clonar → aplicar → entrar na sessão. Tudo versionado aqui.
+2. Confirmar que `~/.config/nvim` tem `origin` `nadolny4real/Neovim-IDE.git`; não perder o diff de `code_runner.lua`.
+3. Antes de qualquer `dot apply`, corrigir as URLs `NadolnyJoao/...` no ArchHypr — **pedir autorização e commitar separadamente**.
+
+### Fase 1 — Pacotes
+
+Manifesto versionado `packages/terminal-focus.txt`:
+
+```text
+cage
+kitty
+tmux
+yazi
+btop
+networkmanager
+pulsemixer
+elinks
+lazygit
+lazysql
+jdk21-openjdk
+```
+
+Compare `pacman -Qq` com o manifesto e instale **só o que falta** com `sudo pacman -Syu --needed -- <pacotes>` — é o mesmo mecanismo do `dot update` e evita surpresas em reexecuções. `jdtls` não entra aqui: o extra `lang.java` do LazyVim instala pelo Mason.
+
+AUR: não há helper instalado nesta máquina. **Não instale às escondidas**: o installer do TFMA deve detectar `yay`/`paru`, avisar e oferecer opção. Restam `bluetui`, `whatscli`, `ytm-player`, `tdf`. `bluetooth.service`, `pipewire.socket`, `pipewire-pulse.socket` e `wireplumber.service` já estão `enabled` — só validar. `whatscli` exige vinculação manual pelo celular; documentar.
+
+### Fase 2 — Entrada no SDDM
+
+`dotfiles/sddm/terminal-focus.desktop` versionado no TFMA, implantado em `/usr/share/wayland-sessions/terminal-focus.desktop` com `sudo install`:
+
+```ini
+[Desktop Entry]
+Name=Terminal Focus
+Comment=Sessão focada em terminal sem interface gráfica completa
+Exec=env XKB_DEFAULT_LAYOUT=us XKB_DEFAULT_VARIANT=intl XKB_DEFAULT_MODEL=pc105 cage -- kitty -c <caminhoabsoluto>/tfma.conf tmux new-session -A -s foco
+Type=Application
+DesktopNames=cage
+```
+
+O caminho absoluto da camada kitty é resolvido no deploy, porque `.desktop` não expande `$HOME`. O `env XKB_DEFAULT_*` dá US-International só a esta sessão, sem `localectl` e sem tocar no `keyd`.
+
+Valide fazendo logout, escolhendo "Terminal Focus" no SDDM, digitando acentos no kitty e conferindo a sessão `foco`. Se falhar: entre no Hyprland pelo menu do SDDM; para remover a opção, `sudo rm /usr/share/wayland-sessions/terminal-focus.desktop`; diagnóstico com `journalctl -b -u sddm`.
+
+### Fase 3 — tmux e saída
+
+`dotfiles/tmux/tmux.conf` versionado, implantado em `~/.tmux.conf` com backup. Pontos obrigatórios:
+
+- `set -g default-terminal "tmux-256color"` e `terminal-features` com `xterm-kitty:RGB` (equivalente legado: `terminal-overrides ...,Tc`) — sem isso, true color morre dentro do tmux.
+- `set -g allow-passthrough on` — necessário para `yazi`, `icat` e `tdf` desenharem imagens através do tmux.
+- `status on`, `status-interval 5`, `status-position bottom`, estilo Catppuccin Mocha, barra sempre visível.
+- `status-format` com workspaces, relógio `%H:%M` centralizado e os módulos bateria/internet/Bluetooth/desligar vindos de `scripts/status-*.sh`. Se a versão do tmux for < 3.2, redistribua os módulos entre `status-left`/`status-right` e avise que o relógio centralizado ficou indisponível.
+- `unbind d` / `bind d new-window`: `Ctrl-b d` encerraria o kitty e o cage, devolvendo ao SDDM sem querer.
+- `set -g update-environment` deve preservar as variáveis do kitty usadas na detecção do protocolo gráfico; validar na prática.
+
+Saída explícita: `scripts/shutdown` e `scripts/logout` versionados e instalados em `/usr/local/bin` com `sudo install -m 755` (porque `~/.local/bin` **não está no PATH** desta máquina). `logout` chama `loginctl terminate-session "$XDG_SESSION_ID"`; `shutdown` pede confirmação, tenta `loginctl poweroff`, cai para `sudo systemctl poweroff` e repassa argumentos a `/usr/bin/shutdown "$@"` quando houver. Testar autorização (polkit) dentro do cage, que não tem agente gráfico. Em bash *login*, o builtin `logout` tem prioridade sobre o script — documentar.
+
+### Fase 4 — kitty
+
+`dotfiles/kitty/tfma.conf` versionado, carregado por `kitty -c`. Começa com `include ~/.config/kitty/kitty.conf` para herdar `JetBrainsMono Nerd Font`, `shell /usr/bin/fish` e `confirm_os_window_close 0`; depois sobrescreve com a paleta Mocha explícita (base `1e1e2e`, texto `cdd6f4`, etc.). Nunca escrever em `kitty.conf`/`colors.conf`: o `dot apply` e o `theme.sh` são os donos.
+
+Validação: abrir kitty com `-c`, checar `COLORTERM`/fonte, rodar `kitty +kitten icat <imagem>` e conferir preview do yazi **dentro da sessão `foco`**.
+
+### Fase 5 — Neovim-IDE como editor universal
+
+Editar o repo em branch nova (push para revisão), mantendo o diff local de `code_runner.lua`. Mudanças:
+
+- Habilitar o extra `lazyvim.plugins.extras.lang.java` em `lazyvim.json`; o `jdtls` vem do Mason, coerente com a Fase 1.
+- Adicionar `obsidianmd/obsidian.nvim` apontando para `/home/nadolny/Anotacoes-com-Obsidian` (preferir valor configurável por ambiente para clones em outra máquina).
+- Garantir tema Catppuccin Mocha no LazyVim.
+- Manter C/C++ e o fluxo CMake existente; java já tem atalho de compilação/execução no `code_runner`.
+- PDFs e imagens: usar `tdf`/`kitty +kitten icat` a partir do terminal, sem plugin gráfico.
+- Validar com `:Lazy`, `:Mason`, `:checkhealth`, abrir um `.java` (LSP conectado), uma nota do vault e um `.db` no `lazysql`.
+
+### Fase 6 — Ferramentas restantes
+
+- **elinks** (`~/.elinks/elinks.conf`): `ui.sessions.homepage = "https://lite.duckduckgo.com/lite/"`; smart prefixes `d` (DuckDuckGo Lite) e `aw` (Arch Wiki).
+- **nmtui/bluetui/pulsemixer/ytm-player/whatscli/lazygit/lazysql/btop/yazi**: usar direto; só documentar atalhos e o pareamento do `whatscli`.
+
+### Fase 7 — Validação final
+
+`dot check` antes de qualquer `dot apply` no ArchHypr; `tmux source-file ~/.tmux.conf`; `kitty -c ...`; teste de imagem dentro do tmux; teste de `logout`/`shutdown` em horário seguro; confirmar que a troca de tema do desktop não afeta o Mocha da sessão. Nada disso é automático: explique o resultado ao João.
+
+## Layout padrão de janelas no tmux
+
+Ao montar ou recriar a sessão `foco`:
+
+1. **code** — Neovim-IDE aberto no projeto C/Java ou nas notas via `obsidian.nvim`
+2. **run** — terminal livre para compilar, rodar e testar
+3. **db/git** — tela dividida com `lazygit` e `lazysql`
+4. **media/docs** — `elinks`, `ytm-player` ou `whatscli`, conforme a necessidade do momento
+
+`exit` na última janela, `logout` ou `shutdown` encerram a sessão e devolvem ao SDDM/desligam. `Ctrl-b d` está desabilitado de propósito.
