@@ -1,0 +1,68 @@
+diff --git a/main.go b/main.go
+index e54a097..fcbc7bb 100644
+--- a/main.go
++++ b/main.go
+@@ -32,7 +32,9 @@ var infoBar *tview.TextView
+ 
+ var chatRoot *tview.TreeNode
+ var app *tview.Application
++var gridLayout *tview.Grid
+ var messagePages *tview.Pages
++var qrFullWidth bool
+ 
+ var sessionManager *messages.SessionManager
+ 
+@@ -49,7 +51,7 @@ func main() {
+ 	app = tview.NewApplication()
+ 
+ 	sideBarWidth := config.Config.Ui.ChatSidebarWidth
+-	gridLayout := tview.NewGrid()
++	gridLayout = tview.NewGrid()
+ 	gridLayout.SetRows(1, 0, 1)
+ 	gridLayout.SetColumns(sideBarWidth, 0, sideBarWidth)
+ 	gridLayout.SetBorders(true)
+@@ -746,8 +748,28 @@ func (u UiHandler) SetStatus(status messages.SessionStatus) {
+ 	})
+ }
+ 
++// setQRFullWidth expands the messages/QR pane over the chat sidebar while a
++// QR code is being shown. The QR needs at least 69 columns for the WhatsApp
++// payload; on 80-120 column terminals keeping the sidebar makes it not fit.
++func setQRFullWidth(on bool) {
++	if gridLayout == nil || qrFullWidth == on {
++		return
++	}
++	if on {
++		gridLayout.RemoveItem(treeView)
++		gridLayout.RemoveItem(messagePages)
++		gridLayout.AddItem(messagePages, 1, 0, 1, 4, 0, 0, false)
++	} else {
++		gridLayout.RemoveItem(messagePages)
++		gridLayout.AddItem(treeView, 1, 0, 1, 1, 0, 0, false)
++		gridLayout.AddItem(messagePages, 1, 1, 1, 3, 0, 0, false)
++	}
++	qrFullWidth = on
++}
++
+ func (u UiHandler) ShowQRWaiting() {
+ 	app.QueueUpdateDraw(func() {
++		setQRFullWidth(true)
+ 		messagePages.AddAndSwitchToPage("qr", qrcode.NewWaitingView(), true)
+ 	})
+ }
+@@ -758,6 +780,7 @@ func (u UiHandler) ShowQRCode(code string) error {
+ 		return err
+ 	}
+ 	app.QueueUpdateDraw(func() {
++		setQRFullWidth(true)
+ 		messagePages.AddAndSwitchToPage("qr", view, true)
+ 	})
+ 	return nil
+@@ -769,6 +792,7 @@ func (u UiHandler) HideQRCode() {
+ 			messagePages.SwitchToPage("messages")
+ 			messagePages.RemovePage("qr")
+ 		}
++		setQRFullWidth(false)
+ 	})
+ }
+ 
