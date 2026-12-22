@@ -5,7 +5,7 @@
 # Regras:
 # - um pacote por linha; "#" inicia comentário
 # - jdtls NÃO entra: vem do Mason, via extra lang.java do LazyVim
-# - AUR (bluetui, whatscli, ytm-player, tdf, lazysql e brow6el) são pré-requisitos
+# - AUR (bluetui, whatscli, ytm-player, tdf e lazysql) são pré-requisitos
 #   checados (item 5), nunca instalados escondido por aqui
 cage
 kitty

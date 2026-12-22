@@ -6,4 +6,3 @@ whatscli   # WhatsApp no terminal (exige vinculação por QR)
 ytm-player # YouTube Music no terminal
 tdf        # leitura de PDFs no terminal
 lazysql    # TUI de banco de dados; não existe nos repos oficiais (0.7.0-1 no AUR)
-brow6el    # Browser terminal com sixel/CEF (Chromium embutido)
