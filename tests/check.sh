@@ -75,6 +75,7 @@ required_files=(
     dotfiles/sddm/terminal-focus.desktop
     dotfiles/elinks/elinks.conf
     dotfiles/fish/tfma.fish
+    dotfiles/fish/functions/buscar.fish
     scripts/install-packages.sh
     scripts/check-prerequisites.sh
     scripts/install-commands.sh
@@ -302,6 +303,22 @@ if [[ -r "$fish_conf" ]]; then
         pend "fish: binário ausente; sintaxe de tfma.fish não validada"
     fi
     (( fish_problem == 0 )) && ok "fish tfma.fish: marca janela usada, prioriza ~/.local/bin e renomeia ytm para music"
+
+    buscar_conf="$repo/dotfiles/fish/functions/buscar.fish"
+    buscar_problem=0
+    for needle in 'function buscar' 'elinks' '"lite" "duckduckgo" "com"'; do
+        if ! grep -Fq -- "$needle" "$buscar_conf"; then
+            falhar "fish buscar.fish: falta trecho esperado: $needle"
+            buscar_problem=1
+        fi
+    done
+    if command -v fish >/dev/null 2>&1; then
+        if ! fish_err=$(fish --no-execute "$buscar_conf" 2>&1); then
+            falhar "fish rejeitou dotfiles/fish/functions/buscar.fish: $fish_err"
+            buscar_problem=1
+        fi
+    fi
+    (( buscar_problem == 0 )) && ok "fish buscar.fish: busca no DuckDuckGo Lite via elinks"
 fi
 
 # --- kitty -----------------------------------------------------------------

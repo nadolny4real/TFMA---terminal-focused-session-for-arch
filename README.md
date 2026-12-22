@@ -68,7 +68,7 @@ Vinculação do `whatscli`: rode `whatscli` uma vez dentro da sessão `foco`, es
    scripts/setup.sh --yes     # igual, sem perguntas de confirmação
    ```
 
-   Ele executa `install-packages.sh`, `check-prerequisites.sh`, `install-commands.sh`, `deploy-tmux.sh`, `deploy-fish.sh`, `deploy-kitty.sh`, `deploy-elinks.sh`, `deploy-sddm.sh` e `tests/check.sh`. Se precisar rodar uma etapa isolada, os scripts versionados continuam disponíveis individualmente. Os scripts de `deploy-*` fazem backup do destino e validam o que puderem sem sessão gráfica; `deploy-fish.sh` instala um `conf.d/tfma.fish` próprio do TFMA e nunca toca em `conf.d/rice-arch.fish` do dotctl.
+   Ele executa `install-packages.sh`, `check-prerequisites.sh`, `install-commands.sh`, `deploy-tmux.sh`, `deploy-fish.sh`, `deploy-kitty.sh`, `deploy-elinks.sh`, `deploy-sddm.sh` e `tests/check.sh`. Se precisar rodar uma etapa isolada, os scripts versionados continuam disponíveis individualmente. Os scripts de `deploy-*` fazem backup do destino e validam o que puderem sem sessão gráfica; `deploy-fish.sh` instala um `conf.d/tfma.fish` próprio do TFMA, implanta a função `functions/buscar.fish` (busca no DuckDuckGo Lite via elinks) e nunca toca em `conf.d/rice-arch.fish` do dotctl.
 4. Faça logout, escolha **Terminal Focus** no menu do SDDM e valide: acentos funcionando, barra no topo, Fn (brilho/volume), Super+Tab/Super+1…9, autocomplete no fish e preview de imagem do `yazi`/`icat` dentro do tmux.
 5. No Neovim-IDE: branch `feat/universal-editor` com Java, `obsidian.nvim` e tema seguindo o `current-theme` do dotctl; push aberto para revisão — preservando o diff local de `lua/plugins/code_runner.lua`.
 
