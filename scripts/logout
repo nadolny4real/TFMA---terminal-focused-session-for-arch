@@ -1,13 +1,15 @@
 #!/usr/bin/env bash
-# Encerra a sessão logind atual (tmux -> kitty -> cage) e devolve ao SDDM.
+# Encerra a sessão atual (tmux -> kitty -> cage) e devolve ao SDDM.
 set -euo pipefail
 
 usage() {
     cat <<'EOF'
 Uso: logout
 
-Encerra a sessão logind atual com loginctl terminate-session. Não pede
-confirmação: o objetivo é voltar ao SDDM a partir de qualquer terminal.
+Encerra a sessão Terminus pelo tmux: mata a sessão atual do tmux, o kitty
+e o cage saem com código 0 e o SDDM reabre o greeter. Fora do Terminus,
+cai no fallback loginctl terminate-session da sessão atual. Não pede
+confirmação: o objetivo é voltar ao SDDM a partir de qualquer painel.
 
 Em bash login, o builtin 'logout' tem prioridade sobre este arquivo.
 Nesse caso use: command logout   (ou /usr/local/bin/logout)
@@ -20,10 +22,33 @@ case "${1:-}" in
     *) printf 'Erro: logout não aceita argumentos.\n' >&2; exit 1 ;;
 esac
 
+# O caminho limpo no Terminus é encerrar a sessão do tmux que o kitty roda.
+# Matar a sessão pela via do logind também mata o sddm-helper com SIGTERM;
+# o SDDM interpreta isso como crash ("Process crashed") e não reabre o
+# greeter (a tela fica presa). Fechar o tmux faz kitty/cage saírem com 0 e
+# o SDDM tratar como logout normal.
+if [[ -n "${TMUX:-}" ]] && command -v tmux >/dev/null 2>&1 \
+    && [[ "${DESKTOP_SESSION:-}" == terminal-focus || "${XDG_SESSION_DESKTOP:-}" == cage ]]; then
+    tmux_session=""
+    if [[ -n "${TMUX_PANE:-}" ]]; then
+        tmux_session=$(tmux display-message -p -t "$TMUX_PANE" '#S' 2>/dev/null || true)
+    fi
+    if [[ -z "$tmux_session" ]]; then
+        tmux_session=$(tmux display-message -p '#S' 2>/dev/null || true)
+    fi
+    if [[ -n "$tmux_session" ]]; then
+        printf 'Encerrando sessão %s (tmux)...\n' "$tmux_session" >&2
+        if tmux kill-session -t "$tmux_session"; then
+            exit 0
+        fi
+        printf 'Aviso: não consegui encerrar o tmux; tentando logind.\n' >&2
+    fi
+fi
+
 session=${XDG_SESSION_ID:-}
 if [[ -z "$session" ]]; then
     # Sem XDG_SESSION_ID (ex.: tty ou sessão filha), pega a sessão com seat
-    # deste usuário. list-sessions: ID UID USER SEAT LED... TYPE...
+    # deste usuário. list-sessions: ID UID USER SEAT TTY...
     session=$(loginctl list-sessions --no-legend 2>/dev/null \
         | awk -v u="$(id -un)" '$3 == u && $4 != "-" { print $1; exit }')
 fi
@@ -32,5 +57,5 @@ fi
     exit 1
 }
 
-printf 'Encerrando sessão %s...\n' "$session" >&2
+printf 'Encerrando sessão %s (logind)...\n' "$session" >&2
 exec loginctl terminate-session "$session"
