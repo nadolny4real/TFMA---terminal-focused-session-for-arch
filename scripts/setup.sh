@@ -19,8 +19,8 @@ Script universal do Terminal Focus. Em instalação normal:
   1. instala os pacotes oficiais de packages/terminal-focus.txt;
   2. instala os pacotes AUR se houver helper (yay/paru/...) e valida serviços;
   3. instala logout/shutdown em /usr/local/bin;
-  4. implantam tmux, fish do TFMA, camada kitty (validação), elinks, Yazi e
-     entrypoint SDDM, todos com backup do destino anterior;
+  4. implantam tmux, fish do TFMA, camada kitty (fundo + validação), elinks,
+     Yazi e entrypoint SDDM, todos com backup do destino anterior;
   5. roda tests/check.sh no final.
 
 Nada do dotctl nem do Neovim-IDE é alterado por este script.
@@ -133,7 +133,7 @@ log "[4/10] tmux (~/.tmux.conf)"
 log "[5/10] fish do TFMA (~/.config/fish/conf.d/tfma.fish)"
 "$repo/scripts/deploy-fish.sh"
 
-log "[6/10] Camada kitty (validação)"
+log "[6/10] Camada kitty (fundo + validação)"
 "$repo/scripts/deploy-kitty.sh"
 
 log "[7/10] elinks (~/.config/elinks/elinks.conf)"
