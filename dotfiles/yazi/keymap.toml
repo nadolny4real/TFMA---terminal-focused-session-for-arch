@@ -1,0 +1,37 @@
+# Terminus — atalhos extras do Yazi (os padrões continuam valendo).
+# Destino: ~/.config/yazi/keymap.toml
+#
+# Atalhos importantes que já vêm de fábrica:
+#   hjkl/setas  navegar      Enter/o  entra em diretório ou abre arquivo     q  sair (cd no shell)   Q  sair sem cd
+#   y/x/p       copiar/cortar/colar          d  lixeira     r  renomear     a  criar
+#   v           seleção múltipla             .  ocultos      f  filtrar     /  procurar
+#   s / S       buscar por nome / conteúdo   g h  home      g c  ~/.config  g d  Downloads
+#   c c         copiar caminho               w  tarefas     ~  ajuda
+
+# Enter/o com smart-enter (vendorizado em plugins/smart-enter.yazi): entra no
+# diretório em foco ou abre o arquivo pelo opener TUI; com seleção múltipla
+# (Space/v), abre todos os selecionados.
+[[mgr.prepend_keymap]]
+on   = "<Enter>"
+run  = "plugin smart-enter"
+desc = "Entrar no diretório ou abrir arquivo (smart-enter)"
+
+[[mgr.prepend_keymap]]
+on   = "o"
+run  = "plugin smart-enter"
+desc = "Entrar no diretório ou abrir selecionados (smart-enter)"
+
+[[mgr.prepend_keymap]]
+on   = "E"
+run  = "shell --block 'nvim %s'"
+desc = "Editar no Neovim (qualquer arquivo)"
+
+[[mgr.prepend_keymap]]
+on   = [ "g", "p" ]
+run  = "cd ~/PROJETOS"
+desc = "Ir para ~/PROJETOS"
+
+[[mgr.prepend_keymap]]
+on   = [ "g", "a" ]
+run  = "cd ~/Anotacoes-com-Obsidian"
+desc = "Ir para as anotações"

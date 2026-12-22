@@ -1,0 +1,72 @@
+# Terminus — Yazi (gerenciador de arquivos do Terminal Focus)
+# Destino: ~/.config/yazi/yazi.toml (deploy: scripts/deploy-yazi.sh)
+#
+# No dia a dia o `y`/`yazi` (função fish) substitui `cd` + `ls`:
+#   y .        abre o diretório atual; ao sair com `q`, o shell já está no
+#              diretório onde você estava (`Q` sai sem mudar o diretório).
+#   Enter      entra em diretório; em arquivo, abre pelo opener TUI abaixo
+#              (nvim, tdf, less, icat ou mpv) — nunca xdg-open, então nenhuma
+#              janela gráfica escapa do cage.
+#   .          alterna arquivos ocultos (a config já começa mostrando, como ls -a)
+#   f          filtra por nome;  /  procura arquivo;  s/S  busca por nome/conteúdo
+#   y/x/p      copiar/cortar/colar;  d  manda para a lixeira;  r  renomeia;  a  cria
+#   v          seleção múltipla;  c c  copia o caminho;  ~  ajuda completa
+
+[mgr]
+ratio = [1, 4, 3]
+sort_by = "natural"
+sort_sensitive = false
+sort_reverse = false
+sort_dir_first = true
+sort_translit = true
+# Linha de tamanho + data de modificação (implementada em init.lua), como ls -lh.
+linemode = "size_and_mtime"
+show_hidden = true
+show_symlink = true
+scrolloff = 5
+
+[preview]
+wrap = "yes"
+tab_size = 4
+max_width = 1600
+max_height = 1000
+
+[opener]
+edit = [
+    { run = "nvim %s", block = true, desc = "Abrir no Neovim" },
+]
+pager = [
+    { run = "less -R %s", block = true, desc = "Ver no less" },
+]
+pdf = [
+    { run = "tdf %s", block = true, desc = "Ler PDF no tdf" },
+]
+image = [
+    { run = "kitty +kitten icat --hold %s", block = true, desc = "Ver imagem ampliada" },
+]
+play = [
+    { run = "mpv --no-video --really-quiet %s", orphan = true, desc = "Tocar áudio em segundo plano" },
+]
+
+# Mostra também o progresso de preloads e não bloqueia a saída com confirmação
+# por tarefas de preview ainda em andamento (diretórios grandes/imagens).
+[tasks]
+suppress_preload = true
+
+[open]
+rules = [
+    { mime = "text/*", use = "edit" },
+    { mime = "application/json", use = "edit" },
+    { mime = "application/xml", use = "edit" },
+    { mime = "application/x-shellscript", use = "edit" },
+    { mime = "application/javascript", use = "edit" },
+    { mime = "application/pdf", use = "pdf" },
+    { mime = "image/*", use = "image" },
+    { mime = "audio/*", use = "play" },
+    { url = "*.md", use = "edit" },
+    { url = "*.java", use = "edit" },
+    { url = "*.c", use = "edit" },
+    { url = "*.h", use = "edit" },
+    { url = "*.sql", use = "edit" },
+    { url = "*", use = "pager" },
+]

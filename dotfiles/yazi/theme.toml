@@ -1,0 +1,8 @@
+# Terminus — tema do Yazi: Catppuccin Mocha fixo.
+# Destino: ~/.config/yazi/theme.toml
+# O flavor é vendorizado em flavors/catppuccin-mocha.yazi/ (sem precisar de
+# rede nem do `ya pkg`); para sobrescrever algum estilo, adicione seções aqui
+# ([mgr], [status], ...) que elas têm prioridade sobre o flavor.
+[flavor]
+dark = "catppuccin-mocha"
+light = "catppuccin-mocha"
