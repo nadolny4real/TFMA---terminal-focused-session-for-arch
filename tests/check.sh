@@ -72,6 +72,7 @@ required_files=(
     packages/terminal-focus-aur.txt
     dotfiles/tmux/tmux.conf
     dotfiles/kitty/tfma.conf
+    dotfiles/kitty/terminus-bg.png
     dotfiles/sddm/terminal-focus.desktop
     dotfiles/elinks/elinks.conf
     dotfiles/fish/tfma.fish
@@ -596,12 +597,13 @@ fi
 kitty_conf="$repo/dotfiles/kitty/tfma.conf"
 if [[ -r "$kitty_conf" ]]; then
     if command -v kitty >/dev/null 2>&1; then
-        kitty_code='import os; from kitty.config import load_config; o=load_config(os.environ["TFMA_KITTY_CONF"]); print(o.background.as_sharp, o.foreground.as_sharp, o.font_family, o.shell, o.window_padding_width.top, o.window_padding_width.left)'
+        kitty_code='import os; from kitty.config import load_config; o=load_config(os.environ["TFMA_KITTY_CONF"]); print(o.background.as_sharp, o.foreground.as_sharp, o.font_family, o.shell, o.window_padding_width.top, o.window_padding_width.left, o.background_image[0] if o.background_image else "", o.background_image_layout)'
         if result=$(TFMA_KITTY_CONF="$kitty_conf" kitty +runpy "$kitty_code" 2>&1); then
-            if [[ "$result" == "#1e1e2e #cdd6f4 "*" 0 0" ]]; then
-                ok "kitty -c: Mocha efetivo e sem padding ($result)"
+            expected_bg="$HOME/.local/share/terminus/terminus-bg.png"
+            if [[ "$result" == "#1e1e2e #cdd6f4 "*" 0 0 $expected_bg cscaled" ]]; then
+                ok "kitty -c: Mocha efetivo, sem padding e fundo Terminus cscaled ($result)"
             else
-                falhar "kitty -c não resultou em Mocha/sem padding: $result"
+                falhar "kitty -c não resultou em Mocha/sem padding/fundo cscaled: $result"
             fi
         else
             falhar "kitty rejeitou dotfiles/kitty/tfma.conf: $result"
@@ -614,6 +616,9 @@ if [[ -r "$kitty_conf" ]]; then
             'tab_bar_min_tabs 2' \
             'tab_bar_margin_width 0' \
             'tab_bar_margin_height 0 0' \
+            'background_image ~/.local/share/terminus/terminus-bg.png' \
+            'background_image_layout cscaled' \
+            'background_image_linear yes' \
             'map ctrl+shift+t send_key alt+t' \
             'map ctrl+shift+w send_key alt+w' \
             'map ctrl+shift+tab send_key alt+left' \
@@ -635,7 +640,17 @@ if [[ -r "$kitty_conf" ]]; then
                 kitty_static_problem=1
             fi
         done
-        (( kitty_static_problem == 0 )) && ok "kitty tfma.conf: sem padding/decoração, sem barra de abas do kitty e atalhos Ctrl+Shift/Super/Fn mapeados"
+        (( kitty_static_problem == 0 )) && ok "kitty tfma.conf: sem padding/decoração, sem barra de abas do kitty, fundo Terminus e atalhos Ctrl+Shift/Super/Fn mapeados"
+
+        if TFMA_KITTY_BG_TARGET="$tmpdir/terminus-bg.png" "$repo/scripts/deploy-kitty.sh" >"$tmpdir/kitty-deploy.log" 2>&1; then
+            if cmp -s "$repo/dotfiles/kitty/terminus-bg.png" "$tmpdir/terminus-bg.png"; then
+                ok "kitty deploy-kitty.sh: implanta a logo de fundo em destino isolado"
+            else
+                falhar "kitty deploy-kitty.sh: fundo implantado difere do versionado"
+            fi
+        else
+            falhar "kitty deploy-kitty.sh falhou: $(tail -n 1 "$tmpdir/kitty-deploy.log" 2>/dev/null)"
+        fi
     else
         pend "kitty: binário ausente; camada não validada"
     fi
