@@ -6,7 +6,7 @@ Scripts versionados do TFMA. Cada um tem um dono e um papel claro:
 - `install-packages.sh` (item 4) — compara `pacman -Qq` com o manifesto e instala só o que falta; `--check` só prevê, `--yes` pula a confirmação do `-Syu`
 - `check-prerequisites.sh` (item 5) — reporta helper AUR, pacotes do manifesto AUR e serviços; `--install` só atua com helper e confirmação, `--yes` pula a confirmação (ainda exige helper), e sempre lembra o QR do `whatscli`
 - `install-commands.sh` (item 6) — instala `shutdown`/`logout` em `/usr/local/bin` com `sudo install` (respeita `TFMA_BIN_DIR` para testes)
-- `logout` (item 6) — `loginctl terminate-session` da sessão atual, sem confirmação
+- `logout` (item 6) — sem confirmação: dentro do Terminus mata a sessão atual do tmux (kitty/cage saem com 0 e o SDDM reabre o greeter); fora dele cai em `loginctl terminate-session` da sessão atual. Evita matar o `sddm-helper` via logind, que o SDDM trata como crash e deixa de reabrir o greeter
 - `shutdown` (item 6) — confirmação, `systemctl poweroff` → sudo → `/usr/bin/shutdown`; `+MINUTOS` delega ao binário do sistema
 - `status-battery.sh` (item 7) — média de `/sys/class/power_supply/BAT*`, glyph por faixa, bolt ao carregar, `N/A` sem bateria; `TFMA_BATTERY_ROOT` permite testar cenários
 - `status-network.sh` (item 8) — `nmcli` via `timeout`, SSID do Wi-Fi ou `eth`/`off`

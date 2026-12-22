@@ -83,7 +83,7 @@ As teclas de função do notebook também funcionam: `Fn` + brilho/volume/mudo/m
 | Comando / ação | Efeito |
 | :--- | :--- |
 | `exit` na última aba | encerra a sessão e volta ao SDDM |
-| `logout` | `loginctl terminate-session` — volta ao SDDM de qualquer terminal |
+| `logout` | encerra a sessão do tmux (logind como fallback fora do Terminus) — volta ao SDDM |
 | `shutdown` | confirma e desliga (`systemctl poweroff`, com fallback) |
 | `Ctrl-b L` / `Ctrl-b Q` | equivalentes com confirmação |
 
