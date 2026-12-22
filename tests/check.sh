@@ -181,7 +181,7 @@ if [[ -r "$official_manifest" ]]; then
 fi
 
 if [[ -r "$aur_manifest" ]]; then
-    validate_manifest "$aur_manifest" "AUR" bluetui whatscli ytm-player tdf lazysql
+    validate_manifest "$aur_manifest" "AUR" bluetui whatscli ytm-player tdf lazysql brow6el
 fi
 
 # --- scripts: permissão e sintaxe ------------------------------------------
@@ -229,6 +229,7 @@ command_specs=(
     "ytm|ytm-player (AUR)"
     "tdf|tdf (AUR)"
     "lazysql|lazysql (AUR)"
+    "brow6el|brow6el (AUR)"
 )
 for spec in "${command_specs[@]}"; do
     cmd=${spec%%|*}

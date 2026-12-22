@@ -48,7 +48,7 @@ O projeto antes chamado `ArchHypr_Dotfiles` foi renomeado para **dotctl**: diret
 - Arch Linux funcional, SDDM ativo, usuário comum com `sudo` e rede.
 - `git`, `pacman` e, para os pacotes AUR, um helper (`yay`/`paru`). **Não há helper instalado nesta máquina** — o verificador do TFMA detecta e avisa, não instala escondido.
 - Pacotes oficiais do manifesto `packages/terminal-focus.txt`: `cage`, `kitty`, `tmux`, `yazi`, `btop`, `networkmanager`, `pulsemixer`, `fish`, `brightnessctl`, `wireplumber`, `playerctl`, `wl-clipboard` (copiar/colar no Wayland), `elinks`, `lazygit`, `jdk21-openjdk`, `python-dbus-fast` (MPRIS do `ytm-player`).
-- AUR (`packages/terminal-focus-aur.txt`): `bluetui`, `whatscli`, `ytm-player`, `tdf` **e `lazysql`** (que não está nos repos oficiais — `pacman -Si lazysql` falha). O `jdtls` **não** vem do AUR: é instalado pelo Mason através do extra `lang.java` do LazyVim.
+- AUR (`packages/terminal-focus-aur.txt`): `bluetui`, `whatscli`, `ytm-player`, `tdf`, `lazysql` **e `brow6el`** (browser terminal com sixel/CEF; `lazysql` não está nos repos oficiais — `pacman -Si lazysql` falha). O `jdtls` **não** vem do AUR: é instalado pelo Mason através do extra `lang.java` do LazyVim.
 - `scripts/install-packages.sh --check` mostra o que falta sem instalar; a execução normal pede confirmação antes do `-Syu`.
 - `scripts/check-prerequisites.sh` reporta helper, pacotes AUR e serviços; `--install` só atua com helper presente e confirmação explícita.
 - Serviços `bluetooth.service`, `pipewire.socket`, `pipewire-pulse.socket` e `wireplumber.service` já estão `enabled` — são validados, não re-habilitados.
@@ -79,6 +79,7 @@ Tudo roda dentro do painel tmux (layout sugerido na skill). Os atalhos abaixo s�
 | Ferramenta | Uso e atalhos |
 | :--- | :--- |
 | `elinks` | `elinks` abre DuckDuckGo Lite (`~/.config/elinks/elinks.conf`, implantado por `scripts/deploy-elinks.sh`) em true color com Catppuccin Mocha fixo também na UI (título, status, menus, diálogos, abas e margens; sem fundo branco nem azul padrão), texto `#cdd6f4`, fundo `#1e1e2e`, links `#89b4fa`. `g` abre URL; `d:termos` busca no DuckDuckGo Lite; `aw:termos` busca na Arch Wiki; `Esc` abre o menu. |
+| `brow6el` | Browser completo no terminal (CEF/Chromium embutido, imagens via sixel) para quando o `elinks` não basta. `brow6el [URL]` abre; modo STANDARD (vim-style): `hjkl` navega, `u` digita URL, `f` hints, `p`/`n` histórico, `r` recarrega, `d`/`b` bookmarks, `i` modo INSERT (teclas vão para a página; `Esc` volta), `e` modo MOUSE, `v` modo VISUAL, `x` sai. Perfis: `--persistent`, `--temporary` (privado), `--custom`. |
 | `yazi` | Gerenciador de arquivos com preview nativo. Setas/`hjkl` navegam, `Enter` abre, `Space` marca, `q` fecha. Imagens/PDFs usam o protocolo gráfico do kitty (`allow-passthrough on` no tmux). |
 | `btop` | Monitor de CPU/RAM/rede/processos. Navegação por setas/Tab; `q` sai. |
 | `nmtui` | Wi-Fi via NetworkManager. Setas/Tab/Enter; ativar/editar perfis pelos botões da tela. |
