@@ -600,10 +600,10 @@ if [[ -r "$kitty_conf" ]]; then
         kitty_code='import os; from kitty.config import load_config; o=load_config(os.environ["TFMA_KITTY_CONF"]); print(o.background.as_sharp, o.foreground.as_sharp, o.font_family, o.shell, o.window_padding_width.top, o.window_padding_width.left, o.background_image[0] if o.background_image else "", o.background_image_layout)'
         if result=$(TFMA_KITTY_CONF="$kitty_conf" kitty +runpy "$kitty_code" 2>&1); then
             expected_bg="$HOME/.local/share/terminus/terminus-bg.png"
-            if [[ "$result" == "#1e1e2e #cdd6f4 "*" 0 0 $expected_bg cscaled" ]]; then
-                ok "kitty -c: Mocha efetivo, sem padding e fundo Terminus cscaled ($result)"
+            if [[ "$result" == "#1e1e2e #cdd6f4 "*" 0 0 $expected_bg scaled" ]]; then
+                ok "kitty -c: Mocha efetivo, sem padding e fundo Terminus scaled ($result)"
             else
-                falhar "kitty -c não resultou em Mocha/sem padding/fundo cscaled: $result"
+                falhar "kitty -c não resultou em Mocha/sem padding/fundo scaled: $result"
             fi
         else
             falhar "kitty rejeitou dotfiles/kitty/tfma.conf: $result"
@@ -617,7 +617,7 @@ if [[ -r "$kitty_conf" ]]; then
             'tab_bar_margin_width 0' \
             'tab_bar_margin_height 0 0' \
             'background_image ~/.local/share/terminus/terminus-bg.png' \
-            'background_image_layout cscaled' \
+            'background_image_layout scaled' \
             'background_image_linear yes' \
             'map ctrl+shift+t send_key alt+t' \
             'map ctrl+shift+w send_key alt+w' \
