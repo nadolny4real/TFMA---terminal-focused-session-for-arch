@@ -26,14 +26,12 @@ esac
 glyph_sun=$(printf '\uf185')  # 
 
 if ! command -v "$brightnessctl_bin" >/dev/null 2>&1; then
-    printf '%s ?\n' "$glyph_sun"
     exit 0
 fi
 
 raw=$(timeout "$timeout_sec" "$brightnessctl_bin" -m 2>/dev/null) || raw=""
 percent=$(printf '%s\n' "$raw" | awk -F, '$2 == "backlight" { sub(/%$/, "", $4); if ($4 ~ /^[0-9]+$/) { print $4; exit } }')
 if [[ ! "$percent" =~ ^[0-9]+$ ]]; then
-    printf '%s ?\n' "$glyph_sun"
     exit 0
 fi
 

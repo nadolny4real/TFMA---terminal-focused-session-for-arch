@@ -8,11 +8,11 @@ Scripts versionados do TFMA. Cada um tem um dono e um papel claro:
 - `install-commands.sh` (item 6) — instala `shutdown`/`logout` em `/usr/local/bin` com `sudo install` (respeita `TFMA_BIN_DIR` para testes)
 - `logout` (item 6) — sem confirmação: dentro do Terminus mata a sessão atual do tmux (kitty/cage saem com 0 e o SDDM reabre o greeter); fora dele cai em `loginctl terminate-session` da sessão atual. Evita matar o `sddm-helper` via logind, que o SDDM trata como crash e deixa de reabrir o greeter
 - `shutdown` (item 6) — confirmação, `systemctl poweroff` → sudo → `/usr/bin/shutdown`; `+MINUTOS` delega ao binário do sistema
-- `status-battery.sh` (item 7) — média de `/sys/class/power_supply/BAT*`, glyph por faixa, bolt ao carregar, `N/A` sem bateria; `TFMA_BATTERY_ROOT` permite testar cenários
+- `status-battery.sh` (item 7) — média de `/sys/class/power_supply/BAT*`, glyph por faixa, bolt ao carregar; não imprime nada sem bateria; `TFMA_BATTERY_ROOT` permite testar cenários
 - `status-network.sh` (item 8) — `nmcli` via `timeout`, SSID do Wi-Fi ou `eth`/`off`
 - `status-bluetooth.sh` (item 8) — `bluetoothctl` via `timeout`, `on [N]` / `off`
 - `status-volume.sh` — volume/mudo do sink padrão via `wpctl get-volume` com `timeout`, glyph de mudo/baixo/alto e percentual; `TFMA_WPCTL` e `TFMA_STATUS_TIMEOUT` para testes
-- `status-brightness.sh` — percentual do backlight via `brightnessctl -m` com `timeout`, glyph de sol; `TFMA_BRIGHTNESSCTL` e `TFMA_STATUS_TIMEOUT` para testes
+- `status-brightness.sh` — percentual do backlight via `brightnessctl -m` com `timeout`, glyph de sol; não imprime nada sem backlight disponível; `TFMA_BRIGHTNESSCTL` e `TFMA_STATUS_TIMEOUT` para testes
 - `tmux-switch-window.sh` — usado por `M-1`…`M-9` (`Super+1`…`Super+9`): seleciona a janela N ou cria com `new-window -t N` se ainda não existir; valida 1–9 e aceita `TFMA_TMUX_SOCKET`/`TFMA_TMUX_BIN` para testes isolados
 - `tmux-status-click.sh` — recebe `mouse_status_range` e `client_name` do binding `MouseDown1Status`: abre `nmtui`, `bluetui`, `pulsemixer` ou `btop` em `display-popup`, abre menu de brilho (`display-menu`) ou chama `shutdown --yes`; o wrapper `tmux()` usa `command` para não recursar sobre si mesmo quando `TFMA_TMUX_BIN=tmux`
 - `tmux-paste-clipboard.sh` — chamado pelo `Ctrl+V` root do tmux: lê o clipboard com `wl-paste --no-newline` (fallback `xclip`), carrega um buffer nomeado `tfma-paste` e cola com bracketed paste (`paste-buffer -p`) no painel alvo

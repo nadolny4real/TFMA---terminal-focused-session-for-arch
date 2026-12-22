@@ -13,7 +13,8 @@ Lê /sys/class/power_supply/BAT* (ou TFMA_BATTERY_ROOT, para testes),
 média de capacity e estado de carga. Nada é escrito e nenhum serviço
 externo é consultado — seguro dentro de #(...) no tmux.
 
-Glyphs:      por faixa;  quando carregando; N/A sem bateria.
+Glyphs:      por faixa;  quando carregando. Sem saída quando
+nenhuma bateria está disponível.
 EOF
 }
 
@@ -45,7 +46,6 @@ batteries=("$root"/BAT*)
 shopt -u nullglob
 
 if (( ${#batteries[@]} == 0 )); then
-    printf '%s N/A\n' "$glyph_empty"
     exit 0
 fi
 
@@ -66,7 +66,6 @@ for battery in "${batteries[@]}"; do
 done
 
 if (( count == 0 )); then
-    printf '%s N/A\n' "$glyph_empty"
     exit 0
 fi
 
