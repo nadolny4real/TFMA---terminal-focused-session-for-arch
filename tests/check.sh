@@ -77,6 +77,14 @@ required_files=(
     dotfiles/fish/tfma.fish
     dotfiles/fish/functions/buscar.fish
     dotfiles/fish/functions/search.fish
+    dotfiles/fish/functions/yazi.fish
+    dotfiles/fish/functions/y.fish
+    dotfiles/yazi/yazi.toml
+    dotfiles/yazi/keymap.toml
+    dotfiles/yazi/theme.toml
+    dotfiles/yazi/init.lua
+    dotfiles/yazi/flavors/catppuccin-mocha.yazi/flavor.toml
+    dotfiles/yazi/plugins/smart-enter.yazi/main.lua
     scripts/install-packages.sh
     scripts/check-prerequisites.sh
     scripts/install-commands.sh
@@ -98,6 +106,7 @@ required_files=(
     scripts/deploy-kitty.sh
     scripts/deploy-sddm.sh
     scripts/deploy-elinks.sh
+    scripts/deploy-yazi.sh
     patches/whatscli/0001-update-whatsmeow.patch
     patches/whatscli/0002-improve-qr-login.patch
     patches/whatscli/0003-full-width-qr.patch
@@ -378,6 +387,160 @@ STUB
         fi
     fi
     (( search_problem == 0 )) && ok "fish search.fish: atalho search (URL ou Google) via terminal-browser"
+fi
+
+# --- yazi e wrappers fish --------------------------------------------------
+yazi_dir="$repo/dotfiles/yazi"
+yazi_conf="$yazi_dir/yazi.toml"
+if [[ -r "$yazi_conf" ]]; then
+    yazi_problem=0
+    for needle in 'show_hidden = true' 'linemode = "size_and_mtime"' 'suppress_preload = true' 'nvim %s' 'tdf %s' 'kitty +kitten icat --hold %s' 'mpv --no-video' 'less -R %s'; do
+        if ! grep -Fq -- "$needle" "$yazi_conf"; then
+            falhar "yazi.toml: falta trecho esperado: $needle"
+            yazi_problem=1
+        fi
+    done
+    if grep -v '^[[:space:]]*#' "$yazi_conf" | grep -Fq 'xdg-open'; then
+        falhar "yazi.toml: opener não pode usar xdg-open (abriria janela fora do cage)"
+        yazi_problem=1
+    fi
+    if [[ -r "$yazi_dir/keymap.toml" ]]; then
+        for needle in 'on   = "E"' 'on   = [ "g", "p" ]' 'on   = [ "g", "a" ]' 'on   = "<Enter>"' 'on   = "o"' 'plugin smart-enter' 'nvim %s'; do
+            if ! grep -Fq -- "$needle" "$yazi_dir/keymap.toml"; then
+                falhar "yazi keymap.toml: falta trecho esperado: $needle"
+                yazi_problem=1
+            fi
+        done
+    else
+        falhar "yazi: keymap.toml ausente"
+        yazi_problem=1
+    fi
+    if [[ -r "$yazi_dir/theme.toml" ]]; then
+        for needle in 'dark = "catppuccin-mocha"' 'light = "catppuccin-mocha"'; do
+            if ! grep -Fq -- "$needle" "$yazi_dir/theme.toml"; then
+                falhar "yazi theme.toml: falta trecho esperado: $needle"
+                yazi_problem=1
+            fi
+        done
+    else
+        falhar "yazi: theme.toml ausente"
+        yazi_problem=1
+    fi
+    if [[ -r "$yazi_dir/init.lua" ]]; then
+        for needle in 'function Linemode:size_and_mtime()' 'require("smart-enter"):setup' 'open_multi = true'; do
+            if ! grep -Fq -- "$needle" "$yazi_dir/init.lua"; then
+                falhar "yazi init.lua: falta trecho esperado: $needle"
+                yazi_problem=1
+            fi
+        done
+    else
+        falhar "yazi: init.lua ausente"
+        yazi_problem=1
+    fi
+    if [[ -r "$yazi_dir/plugins/smart-enter.yazi/main.lua" ]]; then
+        for needle in 'is_dir' '"enter"' '"open"'; do
+            if ! grep -Fq -- "$needle" "$yazi_dir/plugins/smart-enter.yazi/main.lua"; then
+                falhar "yazi smart-enter: falta trecho esperado: $needle"
+                yazi_problem=1
+            fi
+        done
+    else
+        falhar "yazi: plugin smart-enter ausente"
+        yazi_problem=1
+    fi
+    if [[ -r "$yazi_dir/flavors/catppuccin-mocha.yazi/flavor.toml" && -r "$yazi_dir/flavors/catppuccin-mocha.yazi/tmtheme.xml" ]]; then
+        grep -Fq '#1e1e2e' "$yazi_dir/flavors/catppuccin-mocha.yazi/flavor.toml" || {
+            falhar "yazi flavor catppuccin-mocha: paleta Mocha não encontrada"
+            yazi_problem=1
+        }
+    else
+        falhar "yazi: flavor catppuccin-mocha vendorizado incompleto"
+        yazi_problem=1
+    fi
+
+    if command -v python3 >/dev/null 2>&1 && python3 -c 'import tomllib' >/dev/null 2>&1; then
+        if toml_err=$(python3 -c 'import sys, tomllib
+for p in sys.argv[1:]:
+    with open(p, "rb") as fh:
+        tomllib.load(fh)' "$yazi_dir/yazi.toml" "$yazi_dir/keymap.toml" "$yazi_dir/theme.toml" \
+            "$yazi_dir/flavors/catppuccin-mocha.yazi/flavor.toml" 2>&1); then
+            ok "yazi: TOMLs (yazi/keymap/theme/flavor) parseiam"
+        else
+            falhar "yazi: TOML inválido: $toml_err"
+            yazi_problem=1
+        fi
+    else
+        pend "yazi: TOMLs não parseados (python3 sem tomllib)"
+    fi
+
+    if TFMA_YAZI_TARGET="$tmpdir/yazi-target" "$repo/scripts/deploy-yazi.sh" >"$tmpdir/yazi-deploy.log" 2>&1; then
+        if [[ -r "$tmpdir/yazi-target/yazi.toml" && -r "$tmpdir/yazi-target/init.lua" \
+            && -r "$tmpdir/yazi-target/flavors/catppuccin-mocha.yazi/flavor.toml" \
+            && -r "$tmpdir/yazi-target/plugins/smart-enter.yazi/main.lua" ]]; then
+            ok "yazi deploy-yazi.sh: implanta configs, flavor e smart-enter em destino isolado"
+        else
+            falhar "yazi deploy-yazi.sh: destino de teste incompleto"
+            yazi_problem=1
+        fi
+    else
+        falhar "yazi deploy-yazi.sh falhou: $(tail -n 1 "$tmpdir/yazi-deploy.log" 2>/dev/null)"
+        yazi_problem=1
+    fi
+
+    yazi_wrap="$repo/dotfiles/fish/functions/yazi.fish"
+    y_short="$repo/dotfiles/fish/functions/y.fish"
+    if command -v fish >/dev/null 2>&1; then
+        for file in "$yazi_wrap" "$y_short"; do
+            if ! fish_err=$(fish --no-execute "$file" 2>&1); then
+                falhar "fish rejeitou $(basename -- "$file"): $fish_err"
+                yazi_problem=1
+            fi
+        done
+        mkdir -p "$tmpdir/yazibin" "$tmpdir/yazihome" "$tmpdir/yazi-start"
+        mkdir -p "$tmpdir/yazi-visited"
+        cat > "$tmpdir/yazibin/yazi" <<'STUB'
+#!/bin/sh
+cwd_file=''
+for arg in "$@"; do
+    case "$arg" in
+        --cwd-file=*) cwd_file=${arg#--cwd-file=} ;;
+    esac
+done
+if [ -n "${YAZI_STUB_SKIP:-}" ]; then
+    exit 0
+fi
+if [ -z "$cwd_file" ]; then
+    printf 'stub yazi: --cwd-file ausente\n' >&2
+    exit 2
+fi
+printf '%s\n' "$YAZI_STUB_CWD" > "$cwd_file"
+STUB
+        chmod +x "$tmpdir/yazibin/yazi"
+        got_visit=$(env -i HOME="$tmpdir/yazihome" XDG_CONFIG_HOME="$tmpdir/yazihome/.config" \
+            PATH="$tmpdir/yazibin:/usr/bin:/bin" TERM=xterm YAZI_STUB_CWD="$tmpdir/yazi-visited" \
+            fish -i -c "source '$yazi_wrap'; source '$y_short'; cd '$tmpdir/yazi-start'; y /tmp; pwd" \
+            2>/dev/null | tail -n 1)
+        if [[ "$got_visit" == "$tmpdir/yazi-visited" ]]; then
+            ok "fish y/yazi: ao sair com q o shell faz cd para o diretório visitado"
+        else
+            falhar "fish y/yazi: não fez cd automático (achou: $got_visit)"
+            yazi_problem=1
+        fi
+        got_skip=$(env -i HOME="$tmpdir/yazihome" XDG_CONFIG_HOME="$tmpdir/yazihome/.config" \
+            PATH="$tmpdir/yazibin:/usr/bin:/bin" TERM=xterm YAZI_STUB_CWD="$tmpdir/yazi-visited" \
+            YAZI_STUB_SKIP=1 \
+            fish -i -c "source '$yazi_wrap'; source '$y_short'; cd '$tmpdir/yazi-start'; y /tmp; pwd" \
+            2>/dev/null | tail -n 1)
+        if [[ "$got_skip" == "$tmpdir/yazi-start" ]]; then
+            ok "fish y/yazi: saída sem cwd-file (Q) preserva o diretório do shell"
+        else
+            falhar "fish y/yazi: saída sem cwd-file mudou o diretório (achou: $got_skip)"
+            yazi_problem=1
+        fi
+    else
+        pend "fish yazi/y: sintaxe e cd automático não validados (fish ausente)"
+    fi
+    (( yazi_problem == 0 )) && ok "yazi: config Catppuccin Mocha, openers TUI, deploy e wrappers y/yazi ok"
 fi
 
 # --- kitty -----------------------------------------------------------------
