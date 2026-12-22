@@ -15,7 +15,7 @@ scripts/setup.sh           # instala pacotes e implanta configs (com backup)
 
 Depois faça logout e escolha **Terminal Focus** no SDDM.
 
-O `setup.sh` é o script universal e pede confirmação antes de instalar. Opções: `--yes` (sem perguntas), `--skip-aur` (ignora o AUR), `--check` (só mostra o que seria feito). O AUR usa `yay`/`paru` se existir. Etapas isoladas continuam disponíveis em `scripts/` (`deploy-tmux.sh`, `deploy-fish.sh`, `deploy-kitty.sh`, `deploy-elinks.sh`, `deploy-sddm.sh`, `install-packages.sh`, `check-prerequisites.sh`, `install-commands.sh`).
+O `setup.sh` é o script universal e pede confirmação antes de instalar. Opções: `--yes` (sem perguntas), `--skip-aur` (ignora o AUR), `--check` (só mostra o que seria feito). O AUR usa `yay`/`paru` se existir. Etapas isoladas continuam disponíveis em `scripts/` (`deploy-tmux.sh`, `deploy-fish.sh`, `deploy-kitty.sh`, `deploy-elinks.sh`, `deploy-yazi.sh`, `deploy-sddm.sh`, `install-packages.sh`, `check-prerequisites.sh`, `install-commands.sh`).
 
 **Pacotes**
 
@@ -54,6 +54,8 @@ As abas são janelas do tmux e ficam na barra do topo. O prefixo `Ctrl-b` també
 Cada painel novo abre **fish** com autossugestão do histórico (seta `→` aceita) e `Tab` para completar. `Ctrl-b d` foi religado a `new-window` de propósito: detach derrubaria `kitty`/`cage` e voltaria ao SDDM.
 
 **Janela vazia fecha sozinha:** uma aba recém-criada sem nenhum comando executado (inclusive builtins do fish como `cd`) é fechada ao trocar para outra. Basta rodar algo para ela permanecer.
+
+**Arquivos sem sair do terminal (`y` no lugar de `cd` + `ls`):** rode `y` (ou `y ~/caminho`) para abrir o Yazi; ao navegar e sair com `q`, o shell já está no diretório onde você parou (`Q` sai sem mudar de diretório, `Ctrl+Z` suspende). `Enter`/`o` entram em diretório ou abrem arquivo/selecionados no app TUI (`nvim` para texto/código, `tdf` para PDF, `icat --hold` para imagem, `mpv --no-video` para áudio, `less` para o resto) — nunca em janela gráfica. Ocultos aparecem por padrão e cada linha mostra tamanho + data como `ls -lh`.
 
 ### Barra do topo (tudo clicável)
 
@@ -94,7 +96,7 @@ As teclas de função do notebook também funcionam: `Fn` + brilho/volume/mudo/m
 | `search` | **Atalho do navegador.** `search github.com` abre a URL; `search sqlite tutorial` pesquisa no Google; `search --split right URL` abre ao lado; `search` sozinho abre a página inicial. Reconhece `https://...`, `localhost:3000`, domínios e arquivos locais; o resto vira busca no Google. |
 | `terminal-browser` | Chromium no terminal. `terminal-browser open URL` abre no painel atual; `--split right` abre ao lado; `new-tab URL` cria aba. `Ctrl+L` endereço, `Ctrl+T` aba, `Ctrl+Tab` troca, `Ctrl+[`/`]` histórico, `Ctrl+R` recarrega, `Ctrl+Shift+F` busca na página, `Ctrl+Q` fecha. |
 | `elinks` | Navegador de texto em Catppuccin Mocha (true color, sem fundo branco). `g` abre URL; `d:termos` busca no DuckDuckGo Lite; `aw:termos` busca na Arch Wiki; `Esc` abre o menu; `q`/`Q` sai. Ideal para sites simples e documentação. |
-| `yazi` | Gerenciador de arquivos com preview (imagens/PDF via protocolo do kitty). Setas/`hjkl` navegam, `Enter` abre, `Space` marca, `q` fecha. |
+| `yazi` | `y`/`yazi`: navegador de arquivos com preview (imagens/PDF via protocolo do kitty) e `cd` automático ao sair com `q`. `hjkl`/setas navegam (`h` volta, `l` entra), `Enter`/`o` entra em diretório ou abre arquivo/selecionados no app TUI, `Space`/`v` seleciona, `y`/`x`/`p` copia/corta/cola, `d` manda à lixeira, `r` renomeia, `a` cria, `f` filtra, `/` procura, `s`/`S` busca por nome/conteúdo, `cc` copia o caminho, `.` alterna ocultos; `E` edita no Neovim, `g p` vai a `~/PROJETOS`, `g a` às anotações; `~` mostra a ajuda. |
 | `btop` | CPU, RAM, rede e processos. Setas/Tab; `q` sai. |
 | `nmtui` | Wi-Fi (NetworkManager). Setas/Tab/Enter. |
 | `bluetui` | Bluetooth (parear/conectar). Setas/Tab/Enter. |
@@ -131,7 +133,7 @@ tests/check.sh           # validação local (--strict trata pendências como fa
 tests/check.sh --strict  # exigida para release
 ```
 
-O `check.sh` cobre manifests, scripts, comandos no PATH, fish (`tfma.fish`, `buscar`, `search`), kitty, tmux (atalhos, cliques, clipboard, janela vazia), `.desktop` do SDDM e `elinks`.
+O `check.sh` cobre manifests, scripts, comandos no PATH, fish (`tfma.fish`, `buscar`, `search`, wrappers `y`/`yazi`), kitty, tmux (atalhos, cliques, clipboard, janela vazia), `.desktop` do SDDM, `elinks` e Yazi (TOMLs, flavor Mocha, openers TUI e deploy isolado).
 
 Ainda dependem de ação manual:
 
