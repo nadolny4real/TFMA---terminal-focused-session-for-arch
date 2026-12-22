@@ -69,7 +69,6 @@ required_scripts=(
     deploy-fish.sh
     deploy-kitty.sh
     deploy-elinks.sh
-    deploy-chawan.sh
     deploy-sddm.sh
 )
 for script_name in "${required_scripts[@]}"; do
@@ -100,14 +99,14 @@ if [[ "$mode" == check ]]; then
     exit 0
 fi
 
-log "[1/10] Pacotes oficiais"
+log "[1/9] Pacotes oficiais"
 if (( assume_yes )); then
     "$repo/scripts/install-packages.sh" --yes
 else
     "$repo/scripts/install-packages.sh"
 fi
 
-log "[2/10] Pacotes AUR e serviços"
+log "[2/9] Pacotes AUR e serviços"
 if (( skip_aur )); then
     warn "--skip-aur: instalação AUR ignorada; mostrando o estado atual."
     "$repo/scripts/check-prerequisites.sh"
@@ -124,28 +123,25 @@ else
     "$repo/scripts/check-prerequisites.sh"
 fi
 
-log "[3/10] Comandos logout/shutdown"
+log "[3/9] Comandos logout/shutdown"
 "$repo/scripts/install-commands.sh"
 
-log "[4/10] tmux (~/.tmux.conf)"
+log "[4/9] tmux (~/.tmux.conf)"
 "$repo/scripts/deploy-tmux.sh"
 
-log "[5/10] fish do TFMA (~/.config/fish/conf.d/tfma.fish)"
+log "[5/9] fish do TFMA (~/.config/fish/conf.d/tfma.fish)"
 "$repo/scripts/deploy-fish.sh"
 
-log "[6/10] Camada kitty (validação)"
+log "[6/9] Camada kitty (validação)"
 "$repo/scripts/deploy-kitty.sh"
 
-log "[7/10] elinks (~/.config/elinks/elinks.conf)"
+log "[7/9] elinks (~/.config/elinks/elinks.conf)"
 "$repo/scripts/deploy-elinks.sh"
 
-log "[8/10] Chawan (~/.config/chawan/config.toml)"
-"$repo/scripts/deploy-chawan.sh"
-
-log "[9/10] Entrypoint do SDDM"
+log "[8/9] Entrypoint do SDDM"
 "$repo/scripts/deploy-sddm.sh"
 
-log "[10/10] Validação final"
+log "[9/9] Validação final"
 "$repo/tests/check.sh"
 
 log "Concluído"

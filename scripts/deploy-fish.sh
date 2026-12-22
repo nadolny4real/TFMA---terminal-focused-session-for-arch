@@ -1,16 +1,17 @@
 #!/usr/bin/env bash
-# Implanta dotfiles/fish/tfma.fish em ~/.config/fish/conf.d/tfma.fish e
-# dotfiles/fish/functions/buscar.fish em ~/.config/fish/functions/buscar.fish.
-# São arquivos próprios do TFMA: nunca sobrescreve conf.d/rice-arch.fish do dotctl.
+# Implanta os arquivos fish próprios do TFMA:
+#   dotfiles/fish/tfma.fish            -> ~/.config/fish/conf.d/tfma.fish
+#   dotfiles/fish/functions/*.fish     -> ~/.config/fish/functions/*.fish
+# Nunca sobrescreve conf.d/rice-arch.fish nem funções do dotctl sem backup.
 set -euo pipefail
 
 script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
 repo=$(cd -- "$script_dir/.." && pwd -P)
 source_config="$repo/dotfiles/fish/tfma.fish"
-source_function="$repo/dotfiles/fish/functions/buscar.fish"
+source_functions="$repo/dotfiles/fish/functions"
 xdg_config_home=${XDG_CONFIG_HOME:-$HOME/.config}
 target=${TFMA_FISH_TARGET:-$xdg_config_home/fish/conf.d/tfma.fish}
-function_target=${TFMA_FISH_FUNCTION_TARGET:-$xdg_config_home/fish/functions/buscar.fish}
+functions_target=${TFMA_FISH_FUNCTIONS_TARGET:-$xdg_config_home/fish/functions}
 
 log()  { printf '==> %s\n' "$*"; }
 warn() { printf 'Aviso: %s\n' "$*" >&2; }
@@ -21,9 +22,9 @@ usage() {
 Uso: deploy-fish.sh
 
 Implanta dotfiles/fish/tfma.fish em ~/.config/fish/conf.d/tfma.fish
-(TFMA_FISH_TARGET permite outro destino para testes) e
-dotfiles/fish/functions/buscar.fish em ~/.config/fish/functions/buscar.fish
-(TFMA_FISH_FUNCTION_TARGET), com backup dos destinos anteriores.
+(TFMA_FISH_TARGET permite outro destino para testes) e cada
+dotfiles/fish/functions/*.fish em ~/.config/fish/functions/
+(TFMA_FISH_FUNCTIONS_TARGET), com backup dos destinos anteriores.
 Não toca em conf.d/rice-arch.fish nem em config.fish do dotctl.
 EOF
 }
@@ -35,12 +36,17 @@ case "${1:-}" in
 esac
 
 [[ -r "$source_config" ]] || die "config não encontrada: $source_config"
-[[ -r "$source_function" ]] || die "função não encontrada: $source_function"
+[[ -d "$source_functions" ]] || die "diretório de funções não encontrado: $source_functions"
 command -v install >/dev/null 2>&1 || die "install não encontrado."
+
+mapfile -t function_files < <(find "$source_functions" -maxdepth 1 -type f -name '*.fish' -print | sort)
+(( ${#function_files[@]} )) || die "nenhuma função fish em $source_functions."
 
 if command -v fish >/dev/null 2>&1; then
     fish --no-execute "$source_config" || die "fish rejeitou a sintaxe de $source_config."
-    fish --no-execute "$source_function" || die "fish rejeitou a sintaxe de $source_function."
+    for file in "${function_files[@]}"; do
+        fish --no-execute "$file" || die "fish rejeitou a sintaxe de $file."
+    done
     log "sintaxe fish: ok"
 else
     warn "fish não instalado; validação de sintaxe ficou pendente."
@@ -59,5 +65,7 @@ deploy_one() {
 }
 
 deploy_one "$source_config" "$target"
-deploy_one "$source_function" "$function_target"
+for file in "${function_files[@]}"; do
+    deploy_one "$file" "$functions_target/$(basename -- "$file")"
+done
 log "vale para novos painéis fish; os já abertos carregam no próximo shell"

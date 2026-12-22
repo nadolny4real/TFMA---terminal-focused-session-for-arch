@@ -76,6 +76,7 @@ required_files=(
     dotfiles/elinks/elinks.conf
     dotfiles/fish/tfma.fish
     dotfiles/fish/functions/buscar.fish
+    dotfiles/fish/functions/search.fish
     scripts/install-packages.sh
     scripts/check-prerequisites.sh
     scripts/install-commands.sh
@@ -223,6 +224,7 @@ command_specs=(
     "playerctl|playerctl"
     "wl-copy|wl-clipboard"
     "elinks|elinks"
+    "terminal-browser|terminal-browser (instalador ~/.local/share/terminal-browser)"
     "lazygit|lazygit"
     "javac|jdk21-openjdk"
     "bluetui|bluetui (AUR)"
@@ -318,6 +320,64 @@ if [[ -r "$fish_conf" ]]; then
         fi
     fi
     (( buscar_problem == 0 )) && ok "fish buscar.fish: busca no DuckDuckGo Lite via elinks"
+
+    search_conf="$repo/dotfiles/fish/functions/search.fish"
+    search_problem=0
+    for needle in 'function search' 'terminal-browser open' 'google.com/search?q='; do
+        if ! grep -Fq -- "$needle" "$search_conf"; then
+            falhar "fish search.fish: falta trecho esperado: $needle"
+            search_problem=1
+        fi
+    done
+    if command -v fish >/dev/null 2>&1; then
+        if ! fish_err=$(fish --no-execute "$search_conf" 2>&1); then
+            falhar "fish rejeitou dotfiles/fish/functions/search.fish: $fish_err"
+            search_problem=1
+        fi
+        # Stub de terminal-browser: valida a decisão URL x busca no Google sem abrir navegador.
+        mkdir -p "$tmpdir/searchxdg/fish/conf.d" "$tmpdir/searchxdg/fish/functions" "$tmpdir/searchbin"
+        cp -- "$search_conf" "$tmpdir/searchxdg/fish/functions/search.fish"
+        cat > "$tmpdir/searchbin/terminal-browser" <<'STUB'
+#!/bin/sh
+printf '%s\n' "$*"
+STUB
+        chmod +x "$tmpdir/searchbin/terminal-browser"
+        run_search() {
+            env -i HOME="$tmpdir/searchhome" XDG_CONFIG_HOME="$tmpdir/searchxdg" \
+                PATH="$tmpdir/searchbin:/usr/bin:/bin" TERM=xterm \
+                fish -i -c "$1" 2>/dev/null | tail -n 1
+        }
+        mkdir -p "$tmpdir/searchhome"
+        got_search=$(run_search 'search arqu linux')
+        got_url=$(run_search 'search github.com/zenbu-labs')
+        got_scheme=$(run_search 'search https://example.com/a?b=1')
+        got_local=$(run_search 'search --split right localhost:3000')
+        if [[ "$got_search" == "open https://www.google.com/search?q=arqu%20linux" ]]; then
+            ok "fish search.fish: termos viram busca no Google"
+        else
+            falhar "fish search.fish: busca no Google inesperada (achou: $got_search)"
+            search_problem=1
+        fi
+        if [[ "$got_url" == "open github.com/zenbu-labs" ]]; then
+            ok "fish search.fish: domínio é aberto como URL"
+        else
+            falhar "fish search.fish: domínio não foi tratado como URL (achou: $got_url)"
+            search_problem=1
+        fi
+        if [[ "$got_scheme" == "open https://example.com/a?b=1" ]]; then
+            ok "fish search.fish: URL com esquema abre direto"
+        else
+            falhar "fish search.fish: URL com esquema não foi repassada (achou: $got_scheme)"
+            search_problem=1
+        fi
+        if [[ "$got_local" == "open localhost:3000 --split right" ]]; then
+            ok "fish search.fish: localhost e --split repassados ao terminal-browser"
+        else
+            falhar "fish search.fish: localhost/--split inesperado (achou: $got_local)"
+            search_problem=1
+        fi
+    fi
+    (( search_problem == 0 )) && ok "fish search.fish: atalho search (URL ou Google) via terminal-browser"
 fi
 
 # --- kitty -----------------------------------------------------------------

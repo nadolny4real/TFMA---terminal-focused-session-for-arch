@@ -71,7 +71,8 @@ Projeto renomeado para **dotctl**: diretório `~/dotctl`, remote `git@github.com
 | Bluetooth | `bluetui` | TUI para parear/conectar dispositivos (AUR) |
 | Áudio / volume | `pulsemixer` | Controle de volume e dispositivos |
 | Música | `ytm-player` | YouTube Music direto no terminal (AUR) |
-| Navegador | `elinks` | Abas, menus, pesquisa via DuckDuckGo Lite |
+| Navegador | `terminal-browser` / `search` | Chromium no terminal; `search <url\|termos>` abre a URL ou pesquisa no Google |
+| Navegador leve | `elinks` | Abas, menus, pesquisa via DuckDuckGo Lite (sem JS) |
 | WhatsApp | `whatscli` | Cliente de mensagens em texto (AUR; exige vinculação pelo celular) |
 | Git | `lazygit` | Commits no formato `task(location): short description` |
 | Banco de dados / SQL | `lazysql` | Foco inicial em SQLite (compatível com Postgres/MySQL) |
