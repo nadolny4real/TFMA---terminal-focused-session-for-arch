@@ -112,7 +112,7 @@ As teclas de função do notebook também funcionam: `Fn` + brilho/volume/mudo/m
 - **Catppuccin Mocha** fixo em kitty/tmux/elinks; o Neovim-IDE segue o tema do dotctl (`TFMA_NVIM_THEME` força Mocha).
 - **ABNT2** só nesta sessão, via `XKB_DEFAULT_LAYOUT=br`, `XKB_DEFAULT_VARIANT=abnt2`, `XKB_DEFAULT_MODEL=pc105` no `.desktop` — sem `localectl` e sem tocar no `keyd`.
 - **Nerd Fonts**, true color 24-bit dentro e fora do tmux.
-- Barra no **topo**, sem padding e sem decorações de janela (evita faixa preta do cage). Mudanças de geometria valem após novo login/novo kitty.
+- Barra no **topo**, sem padding e sem decorações de janela (evita faixa preta do cage). A logo **Terminus** fica como fundo do terminal em opacidade baixa (~20%), centralizada e preservando a proporção (`cscaled`). Mudanças de geometria valem após novo login/novo kitty.
 - `~/.local/bin` é prependido ao `PATH` no `conf.d/tfma.fish` para o fish achar `~/.local/bin/whatscli` antes do `/usr/bin/whatscli` antigo do AUR.
 
 Para o porquê de cada decisão e o histórico de implementação, veja `.opencode/skills/arch-terminal-focus-setup/SKILL.md`.
