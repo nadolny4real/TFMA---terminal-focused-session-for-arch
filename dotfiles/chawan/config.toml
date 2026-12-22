@@ -1,0 +1,16 @@
+# Terminal Focus: navegacao para estudo, documentacao e GitHub.
+
+[buffer]
+images = true
+history = true
+scripting = "app"
+
+[display]
+color-mode = "true-color"
+image-mode = "kitty"
+
+# JavaScript habilitado globalmente para compatibilidade com sites interativos.
+
+# Ctrl+K busca no DuckDuckGo Lite; Ctrl+L continua abrindo a barra de URL.
+[page]
+'C-k' = '() => pager.load("ddg:")'

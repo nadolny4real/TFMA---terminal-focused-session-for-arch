@@ -19,6 +19,7 @@ brightnessctl
 wireplumber
 playerctl
 wl-clipboard
+chawan
 elinks
 lazygit
 jdk21-openjdk

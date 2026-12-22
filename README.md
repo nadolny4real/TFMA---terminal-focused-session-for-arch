@@ -2,7 +2,7 @@
 
 Sessão alternativa de **terminal puro** para o SDDM do ThinkPad E14 Gen 2: `cage` → `kitty` → `tmux`, com uma stack 100% TUI/CLI para estudar, programar em C/Java/SQLite e ler notas/PDFs sem distrações.
 
-> **Estado atual:** roadmap 1–15 concluído e publicado em `main`, seguido das melhorias 16–24 (barra com volume/brilho e cliques corrigidos, `Super+N` criando aba ausente, cores dos links e da UI do `elinks`, `whatscli` com QR funcional em painéis menores, `ytm-player` com MPRIS e aba `music`, copiar/colar com `Ctrl+C`/`Ctrl+V` e fechamento automático de janela vazia). A sessão real no SDDM, o pareamento por QR e os plugins do Neovim-IDE continuam etapas manuais; o checklist no fim mostra o que já foi feito.
+> **Estado atual:** roadmap 1–15 concluído e publicado em `main`, seguido das melhorias 16–24 e da configuração do Chawan para estudo (GitHub e documentação). A sessão real no SDDM, o pareamento por QR e os plugins do Neovim-IDE continuam etapas manuais; o checklist no fim mostra o que já foi feito.
 
 Repositório:
 
@@ -15,7 +15,7 @@ Branch principal: `main`.
 
 ## O que esta sessão é
 
-Cada ferramenta substitui uma distração específica: `ytm-player` no lugar do YouTube, `whatscli` no lugar do app/web do WhatsApp, `elinks` no lugar de um navegador completo. Nenhuma janela gráfica é aberta fora do kiosk.
+Cada ferramenta substitui uma distração específica: `ytm-player` no lugar do YouTube, `whatscli` no lugar do app/web do WhatsApp, e `chawan`/`elinks` para navegar em texto sem abrir uma janela gráfica fora do kiosk.
 
 Identidade a preservar em qualquer ajuste:
 
@@ -47,7 +47,7 @@ O projeto antes chamado `ArchHypr_Dotfiles` foi renomeado para **dotctl**: diret
 
 - Arch Linux funcional, SDDM ativo, usuário comum com `sudo` e rede.
 - `git`, `pacman` e, para os pacotes AUR, um helper (`yay`/`paru`). **Não há helper instalado nesta máquina** — o verificador do TFMA detecta e avisa, não instala escondido.
-- Pacotes oficiais do manifesto `packages/terminal-focus.txt`: `cage`, `kitty`, `tmux`, `yazi`, `btop`, `networkmanager`, `pulsemixer`, `fish`, `brightnessctl`, `wireplumber`, `playerctl`, `wl-clipboard` (copiar/colar no Wayland), `elinks`, `lazygit`, `jdk21-openjdk`, `python-dbus-fast` (MPRIS do `ytm-player`).
+- Pacotes oficiais do manifesto `packages/terminal-focus.txt`: `cage`, `kitty`, `tmux`, `yazi`, `btop`, `networkmanager`, `pulsemixer`, `fish`, `brightnessctl`, `wireplumber`, `playerctl`, `wl-clipboard` (copiar/colar no Wayland), `chawan`, `elinks`, `lazygit`, `jdk21-openjdk`, `python-dbus-fast` (MPRIS do `ytm-player`).
 - AUR (`packages/terminal-focus-aur.txt`): `bluetui`, `whatscli`, `ytm-player`, `tdf` e `lazysql`. `lazysql` não está nos repos oficiais — `pacman -Si lazysql` falha. O `jdtls` **não** vem do AUR: é instalado pelo Mason através do extra `lang.java` do LazyVim.
 - `scripts/install-packages.sh --check` mostra o que falta sem instalar; a execução normal pede confirmação antes do `-Syu`.
 - `scripts/check-prerequisites.sh` reporta helper, pacotes AUR e serviços; `--install` só atua com helper presente e confirmação explícita.
@@ -68,7 +68,7 @@ Vinculação do `whatscli`: rode `whatscli` uma vez dentro da sessão `foco`, es
    scripts/setup.sh --yes     # igual, sem perguntas de confirmação
    ```
 
-   Ele executa `install-packages.sh`, `check-prerequisites.sh`, `install-commands.sh`, `deploy-tmux.sh`, `deploy-fish.sh`, `deploy-kitty.sh`, `deploy-elinks.sh`, `deploy-sddm.sh` e `tests/check.sh`. Se precisar rodar uma etapa isolada, os scripts versionados continuam disponíveis individualmente. Os scripts de `deploy-*` fazem backup do destino e validam o que puderem sem sessão gráfica; `deploy-fish.sh` instala um `conf.d/tfma.fish` próprio do TFMA, implanta a função `functions/buscar.fish` (busca no DuckDuckGo Lite via elinks) e nunca toca em `conf.d/rice-arch.fish` do dotctl.
+   Ele executa `install-packages.sh`, `check-prerequisites.sh`, `install-commands.sh`, `deploy-tmux.sh`, `deploy-fish.sh`, `deploy-kitty.sh`, `deploy-elinks.sh`, `deploy-chawan.sh`, `deploy-sddm.sh` e `tests/check.sh`. Se precisar rodar uma etapa isolada, os scripts versionados continuam disponíveis individualmente. Os scripts de `deploy-*` fazem backup do destino e validam o que puderem sem sessão gráfica; `deploy-fish.sh` instala um `conf.d/tfma.fish` próprio do TFMA, implanta a função `functions/buscar.fish` (busca no DuckDuckGo Lite via elinks) e nunca toca em `conf.d/rice-arch.fish` do dotctl.
 4. Faça logout, escolha **Terminal Focus** no menu do SDDM e valide: acentos funcionando, barra no topo, Fn (brilho/volume), Super+Tab/Super+1…9, autocomplete no fish e preview de imagem do `yazi`/`icat` dentro do tmux.
 5. No Neovim-IDE: branch `feat/universal-editor` com Java, `obsidian.nvim` e tema seguindo o `current-theme` do dotctl; push aberto para revisão — preservando o diff local de `lua/plugins/code_runner.lua`.
 
@@ -78,6 +78,7 @@ Tudo roda dentro do painel tmux (layout sugerido na skill). Os atalhos abaixo s�
 
 | Ferramenta | Uso e atalhos |
 | :--- | :--- |
+| `chawan` | `cha [URL]` abre páginas com CSS, imagens inline e JavaScript global habilitado pela config do TFMA (`~/.config/chawan/config.toml`). `Ctrl+L` abre o endereço, `Ctrl+K` busca no DuckDuckGo Lite, `f` mostra dicas numeradas nos links, `Enter` abre o link e `q` sai. `cha about:chawan` mostra a ajuda completa. |
 | `elinks` | `elinks` abre DuckDuckGo Lite (`~/.config/elinks/elinks.conf`, implantado por `scripts/deploy-elinks.sh`) em true color com Catppuccin Mocha fixo também na UI (título, status, menus, diálogos, abas e margens; sem fundo branco nem azul padrão), texto `#cdd6f4`, fundo `#1e1e2e`, links `#89b4fa`. `g` abre URL; `d:termos` busca no DuckDuckGo Lite; `aw:termos` busca na Arch Wiki; `Esc` abre o menu. |
 | `yazi` | Gerenciador de arquivos com preview nativo. Setas/`hjkl` navegam, `Enter` abre, `Space` marca, `q` fecha. Imagens/PDFs usam o protocolo gráfico do kitty (`allow-passthrough on` no tmux). |
 | `btop` | Monitor de CPU/RAM/rede/processos. Navegação por setas/Tab; `q` sai. |
