@@ -3,13 +3,20 @@
 [buffer]
 images = true
 history = true
-scripting = "app"
+scripting = false
 
 [display]
 color-mode = "true-color"
 image-mode = "kitty"
 
-# JavaScript habilitado globalmente para compatibilidade com sites interativos.
+# JavaScript só nos domínios usados para estudar no GitHub.
+[[siteconf]]
+host = '^github\.com$'
+scripting = "app"
+
+[[siteconf]]
+host = '^docs\.github\.com$'
+scripting = "app"
 
 # Ctrl+K busca no DuckDuckGo Lite; Ctrl+L continua abrindo a barra de URL.
 [page]

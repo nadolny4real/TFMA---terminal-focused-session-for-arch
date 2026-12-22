@@ -2,7 +2,7 @@
 
 Sessão alternativa de **terminal puro** para o SDDM do ThinkPad E14 Gen 2: `cage` → `kitty` → `tmux`, com uma stack 100% TUI/CLI para estudar, programar em C/Java/SQLite e ler notas/PDFs sem distrações.
 
-> **Estado atual:** roadmap 1–15 concluído e publicado em `main`, seguido das melhorias 16–24 e da configuração do Chawan para estudo (GitHub e documentação). A sessão real no SDDM, o pareamento por QR e os plugins do Neovim-IDE continuam etapas manuais; o checklist no fim mostra o que já foi feito.
+> **Estado atual:** roadmap 1–15 concluído e publicado em `main`, seguido das melhorias 16–24 e da configuração de navegadores TUI para estudo. A sessão real no SDDM, o pareamento por QR e os plugins do Neovim-IDE continuam etapas manuais; o checklist no fim mostra o que já foi feito.
 
 Repositório:
 
@@ -15,7 +15,7 @@ Branch principal: `main`.
 
 ## O que esta sessão é
 
-Cada ferramenta substitui uma distração específica: `ytm-player` no lugar do YouTube, `whatscli` no lugar do app/web do WhatsApp, e `chawan`/`elinks` para navegar em texto sem abrir uma janela gráfica fora do kiosk.
+Cada ferramenta substitui uma distração específica: `ytm-player` no lugar do YouTube, `whatscli` no lugar do app/web do WhatsApp, `terminal-browser` para sites modernos e `chawan`/`elinks` para navegar em texto sem abrir uma janela gráfica fora do kiosk.
 
 Identidade a preservar em qualquer ajuste:
 
@@ -78,7 +78,8 @@ Tudo roda dentro do painel tmux (layout sugerido na skill). Os atalhos abaixo s�
 
 | Ferramenta | Uso e atalhos |
 | :--- | :--- |
-| `chawan` | `cha [URL]` abre páginas com CSS, imagens inline e JavaScript global habilitado pela config do TFMA (`~/.config/chawan/config.toml`). `Ctrl+L` abre o endereço, `Ctrl+K` busca no DuckDuckGo Lite, `f` mostra dicas numeradas nos links, `Enter` abre o link e `q` sai. `cha about:chawan` mostra a ajuda completa. |
+| `terminal-browser` | Chromium dentro do terminal: `terminal-browser open https://github.com` abre no painel atual; `terminal-browser open URL --split right` abre em painel ao lado; `terminal-browser new-tab URL` cria aba. `Ctrl+L` edita o endereço, `Ctrl+T` cria aba, `Ctrl+Tab` / `Ctrl+Shift+Tab` troca de aba, `Ctrl+[` / `Ctrl+]` volta/avança, `Ctrl+R` recarrega, `Ctrl+Shift+F` busca na página e `Ctrl+Q` fecha. Teclas de uso comum no Chromium e cliques do mouse também funcionam. Instalado em `~/.local/bin`; telemetria e relatórios de falha estão desligados. |
+| `chawan` | `cha [URL]` abre páginas com CSS e imagens inline; JavaScript fica ativo em GitHub e GitHub Docs e desativado nos demais sites (`~/.config/chawan/config.toml`). `Ctrl+L` abre o endereço, `Ctrl+K` busca, `f` mostra dicas numeradas nos links, `Enter` abre o link e `q` sai. `cha about:chawan` mostra a ajuda completa. |
 | `elinks` | `elinks` abre DuckDuckGo Lite (`~/.config/elinks/elinks.conf`, implantado por `scripts/deploy-elinks.sh`) em true color com Catppuccin Mocha fixo também na UI (título, status, menus, diálogos, abas e margens; sem fundo branco nem azul padrão), texto `#cdd6f4`, fundo `#1e1e2e`, links `#89b4fa`. `g` abre URL; `d:termos` busca no DuckDuckGo Lite; `aw:termos` busca na Arch Wiki; `Esc` abre o menu. |
 | `yazi` | Gerenciador de arquivos com preview nativo. Setas/`hjkl` navegam, `Enter` abre, `Space` marca, `q` fecha. Imagens/PDFs usam o protocolo gráfico do kitty (`allow-passthrough on` no tmux). |
 | `btop` | Monitor de CPU/RAM/rede/processos. Navegação por setas/Tab; `q` sai. |
