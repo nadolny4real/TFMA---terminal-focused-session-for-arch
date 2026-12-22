@@ -272,6 +272,55 @@ for cmd in logout shutdown; do
     fi
 done
 
+# logout: dentro do Terminus encerra a sessão do tmux (logout limpo no SDDM);
+# fora dele usa loginctl. Stubs evitam tocar no tmux/logind reais do usuário.
+logout_script="$repo/scripts/logout"
+if [[ -x "$logout_script" ]]; then
+    mkdir -p "$tmpdir/logoutbin"
+    cat > "$tmpdir/logoutbin/tmux" <<'STUB'
+#!/bin/sh
+printf 'tmux:%s\n' "$*" >> "$LOGOUT_LOG"
+case "${1:-}" in
+    display-message) printf 'foco\n' ;;
+esac
+exit 0
+STUB
+    cat > "$tmpdir/logoutbin/loginctl" <<'STUB'
+#!/bin/sh
+printf 'loginctl:%s\n' "$*" >> "$LOGOUT_LOG"
+exit 0
+STUB
+    chmod +x "$tmpdir/logoutbin/tmux" "$tmpdir/logoutbin/loginctl"
+    logout_problem=0
+
+    log="$tmpdir/logout-tmux.log"
+    env -i PATH="$tmpdir/logoutbin:/usr/bin:/bin" HOME="$HOME" \
+        LOGOUT_LOG="$log" TMUX="/tmp/fake,1,0" TMUX_PANE="%7" \
+        DESKTOP_SESSION=terminal-focus XDG_SESSION_DESKTOP=cage XDG_SESSION_ID=42 \
+        "$logout_script" >"$tmpdir/logout-tmux.out" 2>&1 || true
+    if grep -Fq 'tmux:kill-session -t foco' "$log" 2>/dev/null \
+        && ! grep -Fq 'loginctl:' "$log" 2>/dev/null; then
+        ok "logout: dentro do Terminus encerra a sessão atual do tmux (sem loginctl)"
+    else
+        falhar "logout: não encerrou a sessão tmux esperada (log: $(tr '\n' ';' < "$log" 2>/dev/null))"
+        logout_problem=1
+    fi
+
+    log="$tmpdir/logout-fallback.log"
+    env -i PATH="$tmpdir/logoutbin:/usr/bin:/bin" HOME="$HOME" \
+        LOGOUT_LOG="$log" TMUX="/tmp/fake,1,0" TMUX_PANE="%7" \
+        DESKTOP_SESSION=hyprland XDG_SESSION_DESKTOP=hyprland XDG_SESSION_ID=42 \
+        "$logout_script" >"$tmpdir/logout-fallback.out" 2>&1 || true
+    if grep -Fq 'loginctl:terminate-session 42' "$log" 2>/dev/null \
+        && ! grep -Fq 'tmux:kill-session' "$log" 2>/dev/null; then
+        ok "logout: fora do Terminus usa loginctl terminate-session (sem matar tmux alheio)"
+    else
+        falhar "logout: fallback logind inesperado (log: $(tr '\n' ';' < "$log" 2>/dev/null))"
+        logout_problem=1
+    fi
+    (( logout_problem == 0 )) && ok "logout: caminho tmux x fallback logind validados com stubs"
+fi
+
 # --- fish do TFMA ----------------------------------------------------------
 fish_conf="$repo/dotfiles/fish/tfma.fish"
 if [[ -r "$fish_conf" ]]; then

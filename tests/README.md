@@ -15,6 +15,7 @@ Saída com `[OK]`, `[PENDENTE]`, `[AVISO]` e `[FALHA]`; termina com resumo. O c�
 
 - Arquivos obrigatórios, manifests oficiais/AUR (nomes válidos, sem duplicados, pacotes esperados, `lazysql`/`jdtls` fora do manifesto oficial) e sintaxe `bash -n`/permissão dos scripts.
 - Comandos esperados no PATH (oficiais, AUR e `logout`/`shutdown` instalados em `/usr/local/bin` ou `TFMA_BIN_DIR`), incluindo `ytm`; ausentes viram `[PENDENTE]`, sem instalar nada.
+- `scripts/logout` com stubs de `tmux` e `loginctl` (sem tocar no tmux real): dentro do Terminus encerra a sessão atual do tmux (`kill-session`), e sem `TMUX`/em outro desktop usa o fallback `loginctl terminate-session`.
 - Módulo Python `dbus_fast` (MPRIS do `ytm-player`, pacote `python-dbus-fast`); ausente vira `[PENDENTE]`.
 - Camada kitty com `kitty +runpy load_config` (confere `#1e1e2e`/`#cdd6f4` e fonte/shell), quando `kitty` existe; diretivas estáticas incluem `map ctrl+c copy_or_noop`.
 - `fish tfma.fish`: sintaxe (`fish --no-execute`) quando `fish` existe, simulação de sessão SDDM/cage com `PATH` sem `~/.local/bin` para confirmar que o `whatscli` corrigido vence o `/usr/bin/whatscli`, presença do hook `fish_preexec`/`@tfma_virgin` e do wrapper `ytm` → janela `music`, a função `buscar` (sintaxe + DuckDuckGo Lite via elinks) e a função `search` (termos → Google, domínio/esquema/localhost → URL, `--split` repassado, com stub de `terminal-browser`).
