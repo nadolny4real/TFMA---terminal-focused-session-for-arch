@@ -98,6 +98,7 @@ required_files=(
     scripts/status-volume.sh
     scripts/status-brightness.sh
     scripts/tmux-switch-window.sh
+    scripts/tmux-swap-window.sh
     scripts/tmux-status-click.sh
     scripts/tmux-paste-clipboard.sh
     scripts/tmux-empty-window.sh
@@ -675,6 +676,7 @@ if [[ -r "$tmux_conf" ]]; then
         'set -g status on' \
         'set -g status-position top' \
         'set -g default-shell "/usr/bin/fish"' \
+        'set -g extended-keys on' \
         'unbind d' \
         'bind d new-window' \
         'bind -n M-t new-window' \
@@ -685,6 +687,10 @@ if [[ -r "$tmux_conf" ]]; then
         'tmux-switch-window.sh 1' \
         'bind -n M-9 run-shell' \
         'tmux-switch-window.sh 9' \
+        'bind -n M-S-1 run-shell' \
+        'tmux-swap-window.sh 1' \
+        'bind -n M-S-9 run-shell' \
+        'tmux-swap-window.sh 9' \
         'status-volume.sh' \
         'status-brightness.sh' \
         'range=user|volume' \

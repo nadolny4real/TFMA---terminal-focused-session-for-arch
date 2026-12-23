@@ -45,6 +45,7 @@ As abas são janelas do tmux e ficam na barra do topo. O prefixo `Ctrl-b` també
 | Fechar aba atual | `Ctrl+Shift+W` (a última é protegida) |
 | Próxima / anterior | `Ctrl+Shift+Right`/`Down`/`Tab`, `Super+Tab` / `Ctrl+Shift+Left`/`Up`/`Tab`, `Super+Shift+Tab` |
 | Ir para aba 1…9 | `Super+1` … `Super+9` (cria a aba se não existir) |
+| Trocar aba atual pela aba 1…9 | `Super+Shift+1` … `Super+Shift+9` (inverte as posições e mantém o foco no workspace que estava ativo; não cria aba se N não existir) |
 | Dividir painel | `Ctrl-b %` (vertical) / `Ctrl-b "` (horizontal) |
 | Navegar entre painéis | `Ctrl-b` + setas (ou `Ctrl-b o`) |
 | Recarregar config | `Ctrl-b r` |
